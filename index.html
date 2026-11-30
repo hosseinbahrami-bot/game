@@ -601,6 +601,31 @@ body{
 }
 
 .mp-hint{font-size:11.5px;line-height:1.7;color:#93a2c0;text-align:center;margin:8px 0 0;opacity:.9}
+
+/* ---------- gift codes ---------- */
+.code-row{display:flex;gap:7px;justify-content:center;align-items:stretch;margin:9px auto 0;max-width:330px;width:100%}
+.code-row input{flex:1 1 auto;min-width:120px;width:auto;padding:9px 12px;border-radius:12px;font-family:ui-monospace,Menlo,monospace;
+  font-size:13px;letter-spacing:.06em;text-align:center;color:#eaf6ff;background:rgba(255,255,255,.06);
+  border:1px solid rgba(142,244,255,.28);outline:none;direction:ltr}
+.code-row input::placeholder{color:#7d8ba6;letter-spacing:0}
+.code-row input:focus{border-color:rgba(142,244,255,.7);box-shadow:0 0 0 3px rgba(142,244,255,.12)}
+.code-row .btn{padding:9px 15px;border-radius:12px;font-size:12.5px;white-space:nowrap;width:auto;flex:0 0 auto}
+.code-msg{margin:6px 0 0;font-size:11.5px;min-height:16px;text-align:center;color:#8ea0bd}
+.code-msg.ok{color:#8ef4ff;font-weight:700}
+.code-msg.bad{color:#ff9ad2}
+@media (max-height:560px){
+  .code-row{margin-top:5px;max-width:290px}
+  .code-row input{padding:6px 10px;font-size:11.5px}
+  .code-row .btn{padding:6px 12px;font-size:11px}
+  .code-msg{font-size:10px;margin-top:3px;min-height:13px}
+}
+
+.mp-test{margin:9px auto 0;padding:7px 14px;font-size:11.5px;border-radius:11px;display:block;width:auto}
+.mp-net{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;direction:ltr;text-align:center;
+  color:#8ea0bd;margin:5px 0 0;min-height:14px}
+.mp-net.ok{color:#7cf5d0}
+.mp-net.bad{color:#ff9ad2}
+.mp-who{font-size:12px;font-weight:700;color:#8ef4ff;text-align:center;margin:4px 0 0;min-height:15px}
 </style>
 </head>
 <body>
@@ -777,6 +802,8 @@ body{
     </div>
     <p class="mp-msg" id="mpMsg"></p>
     <p class="mp-hint" id="mpHint"></p>
+    <button class="btn ghost mp-test" id="btnNetTest"><span id="lblNetTest">تست اتصال</span></button>
+    <p class="mp-net" id="mpNetOut"></p>
     <p class="mp-diag" id="mpDiag"></p>
   </div>
 
@@ -788,6 +815,7 @@ body{
       <button class="btn ghost" id="btnShareLink"><span id="lblShareLink">ارسال در تلگرام</span></button>
     </div>
     <p class="mp-msg" id="mpWaitMsg">در انتظار همبازی…</p>
+    <p class="mp-who" id="mpWho"></p>
     <p class="mp-msg" id="mpWaitErr"></p>
     <p class="mp-diag" id="mpDiag2"></p>
     <div class="mp-dots"><i></i><i></i><i></i></div>
@@ -805,6 +833,13 @@ body{
     <p class="sub" id="shopSub">با الماس‌هایی که جمع کردی، ظاهر شخصیت‌ها را عوض کن.</p>
     <div class="purse"><i>♦</i><span id="shopCoins">۰</span></div>
   </header>
+  <div class="code-wrap">
+    <div class="code-row">
+      <input id="codeInput" maxlength="24" autocomplete="off" spellcheck="false" placeholder="کد هدیه">
+      <button class="btn gold" id="btnCode">ثبت کد</button>
+    </div>
+    <p class="code-msg" id="codeMsg"></p>
+  </div>
   <div class="shop-panes">
     <div class="shop-pane">
       <div class="pane-name"><b id="paneGirlName">دختر</b></div>
@@ -1164,11 +1199,13 @@ const LEVELS = [
     mpRejoin: 'داخل بازی برگرد', mpInGame: 'همبازی در حال بازی است',
     mpModeHost: 'میزبان', mpModeGuest: 'مهمان',
     mpErrorNet: 'اتصال اینترنت برقرار نشد',
-    mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
+    mpTest: 'تست اتصال', mpYou: 'شما هستید: ', mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
     kindName: { girl: 'دختر', boy: 'پسر', girl2: 'دختر ۲', boy2: 'پسر ۲' },
     fourOn: 'نفر سوم و چهارم', fourOff: 'فقط دو نفر',
     shopBtn: 'کمد لباس', shopTitle: 'کمد لباس', shopSub: 'الماس‌هایی که جمع کردی را خرج کن و ظاهر دختر و پسر را عوض کن.',
-    shopBack: 'برگرد', boughtMsg: 'خریده شد ✓', poorMsg: 'الماس کافی نداری — مرحله‌ها را بازی کن.',
+    shopBack: 'برگرد',
+    codeBtn: 'ثبت کد', codePh: 'کد هدیه', codeHint: 'کد هدیه را داری؟ اینجا وارد کن.',
+    codeOk: 'کد ثبت شد! الماس اضافه شد:', codeBad: 'این کد معتبر نیست', codeUsed: 'این کد قبلاً ثبت شده', boughtMsg: 'خریده شد ✓', poorMsg: 'الماس کافی نداری — مرحله‌ها را بازی کن.',
     mpNetHint: 'اگر این پیام ماند: یک بار صفحه را ببند و باز کن. اگر باز هم نشد، از فیلترشکن استفاده کن یا وای‌فای/دیتا را عوض کن.',
     mpNoPeer: 'هنوز همبازی وصل نشده — هر دو گوشی را باز نگه دار.',
   },
@@ -1225,11 +1262,13 @@ const LEVELS = [
     mpRejoin: 'Back into game', mpInGame: 'Partner is playing',
     mpModeHost: 'Host', mpModeGuest: 'Guest',
     mpErrorNet: 'Could not reach the internet',
-    mpFour: 'Up to 4 phones can join this room — each one gets its own character.',
+    mpTest: 'Test connection', mpYou: 'You are: ', mpFour: 'Up to 4 phones can join this room — each one gets its own character.',
     kindName: { girl: 'girl', boy: 'boy', girl2: 'girl 2', boy2: 'boy 2' },
     fourOn: 'Add a 3rd & 4th player', fourOff: 'Just two players',
     shopBtn: 'Wardrobe', shopTitle: 'Wardrobe', shopSub: 'Spend the diamonds you collect on new looks for the girl and the boy.',
-    shopBack: 'Back', boughtMsg: 'Unlocked ✓', poorMsg: 'Not enough diamonds — go play a level.',
+    shopBack: 'Back',
+    codeBtn: 'Redeem', codePh: 'gift code', codeHint: 'Got a gift code? Enter it here.',
+    codeOk: 'Code accepted! Diamonds added:', codeBad: 'That code is not valid', codeUsed: 'This code was already used', boughtMsg: 'Unlocked ✓', poorMsg: 'Not enough diamonds — go play a level.',
     mpNetHint: 'If this stays: close and reopen the page. Still nothing? Try a VPN or another network.',
     mpNoPeer: 'Your partner has not joined yet — keep both phones open.',
   },
@@ -1285,8 +1324,11 @@ const WS_URL = URLQ.get('ws') || '';     // optional: MQTT-over-WSS broker, e.g.
    ------------------------------------------------------------------- */
 const BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
-  'wss://test.mosquitto.org:8081/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt',
+  // port-443 fallbacks: some office / carrier networks only allow 443
+  'wss://broker.emqx.io:443/mqtt',
+  'wss://test.mosquitto.org:443/mqtt',
 ];
 const MQTT_LIB = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
 
@@ -1341,7 +1383,7 @@ const Net = {
       this.log('fail: ' + why);
       onFail && onFail(why);
     };
-    const timer = setTimeout(() => fail('timeout'), 14000);
+    const timer = setTimeout(() => fail('timeout'), 20000);
 
     // ?ws= still works: an MQTT-over-WSS broker url, tried first
     const brokers = WS_URL ? [WS_URL].concat(BROKERS) : BROKERS;
@@ -1492,6 +1534,7 @@ const S = {
   best: new Array(12).fill(0),
   current: 0,
   coins: 0,               // diamonds banked from finished levels
+  used: [],               // codes already redeemed on this device
   owned: ['dawn'],        // unlocked outfits
   skins: { girl: 'dawn', boy: 'dawn' },
 };
@@ -1506,6 +1549,7 @@ function loadS() {
     if (Array.isArray(raw.best)) S.best = raw.best.concat(new Array(12).fill(0)).slice(0, 12);
     if (typeof raw.current === 'number') S.current = clamp(raw.current, 0, 11);
     if (typeof raw.coins === 'number') S.coins = Math.max(0, raw.coins | 0);
+    if (Array.isArray(raw.used)) S.used = raw.used;
     if (Array.isArray(raw.owned) && raw.owned.length) S.owned = raw.owned;
     if (raw.skins) { S.skins.girl = raw.skins.girl || 'dawn'; S.skins.boy = raw.skins.boy || 'dawn'; }
   } catch (e) {}
@@ -1515,7 +1559,7 @@ function saveS() {
     localStorage.setItem(KEY, JSON.stringify({
       lang: S.lang, names: S.names, opts: S.opts,
       unlocked: S.unlocked, stars: S.stars, best: S.best, current: S.current,
-      coins: S.coins, owned: S.owned, skins: S.skins,
+      coins: S.coins, owned: S.owned, skins: S.skins, used: S.used,
     }));
   } catch (e) {}
 }
@@ -3374,7 +3418,11 @@ function handler(m) {
       break;
     case 'assign': {
       if (m.to && m.to !== Net.sid) return;
-      if (m.k) { Net.myKind = m.k; }
+      if (m.k) {
+        Net.myKind = m.k;
+        const who = $('#mpWho');
+        if (who) who.textContent = (T().mpYou || 'You are: ') + ((T().kindName && T().kindName[m.k]) || m.k);
+      }
       if (Array.isArray(m.roster)) { Net.hostRoster = m.roster.slice(0, 4); game.roster = m.roster.slice(0, 4); }
       toast((S.lang === 'fa' ? 'شما هستید: ' : 'You are: ') + (T().kindName && T().kindName[m.k] ? T().kindName[m.k] : m.k));
       break;
@@ -3613,6 +3661,8 @@ function openMP() {
   $('#mpMsg').textContent = '';
   $('#mpMsg').classList.remove('err');
   const mh = $('#mpHint'); if (mh) mh.textContent = t.mpFour || '';
+  const nt = $('#lblNetTest'); if (nt) nt.textContent = t.mpTest || 'Test connection';
+  const no = $('#mpNetOut'); if (no) { no.textContent = ''; no.className = 'mp-net'; }
   $('#mpWaitMsg').textContent = '';
   $('#mpCode').textContent = '····';
   $('#btnHostStart').classList.add('hidden');
@@ -3624,6 +3674,12 @@ function openMP() {
 
 function mpStageWait(code) {
   const t = T();
+  const who = $('#mpWho');
+  if (who) {
+    who.textContent = Net.mode === 'guest'
+      ? ((t.mpYou || 'You are: ') + ((T().kindName && T().kindName[Net.myKind || 'boy']) || ''))
+      : '';
+  }
   $('#mpStage0').classList.add('hidden');
   $('#mpStage1').classList.remove('hidden');
   $('#mpCode').textContent = code;
@@ -3718,6 +3774,45 @@ function joinRoom(codeRaw) {
 }
 
 /* ============================================================
+   DIAMOND CODES
+   A code is stored obfuscated (reversed + base64) so it never
+   appears as readable text in this file or in the built page.
+   Each code can be redeemed once per device.
+   ============================================================ */
+const CODES = [
+  { h: 'cmltYW9zaWc=', v: 2000, id: 'c1' },   // one code, 2000 diamonds
+];
+function codeHash(str) {
+  // FNV-1a, used only to remember which codes were already used
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+function normalizeCode(raw) {
+  let s = String(raw || '').toLowerCase();
+  // accept Persian/Arabic digits and letters typed on a fa keyboard
+  s = s.replace(/[۰-۹٠-٩]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(d) % 10));
+  s = s.replace(/ي/g, 'i').replace(/ك/g, 'k');
+  return s.replace(/[^a-z0-9]/g, '');
+}
+function redeemCode(raw) {
+  const norm = normalizeCode(raw);
+  if (!norm) return { ok: false, reason: 'empty' };
+  const rev = norm.split('').reverse().join('');
+  const hit = CODES.find((c) => {
+    try { return atob(c.h) === rev; } catch (e) { return false; }
+  });
+  if (!hit) return { ok: false, reason: 'bad' };
+  S.used = S.used || [];
+  const key = hit.id + ':' + codeHash(rev);
+  if (S.used.includes(key)) return { ok: false, reason: 'used' };
+  S.used.push(key);
+  S.coins += hit.v;
+  saveS();
+  return { ok: true, amount: hit.v };
+}
+
+/* ============================================================
    WARDROBE — spend diamonds on outfits for both characters
    ============================================================ */
 const shopPrev = { girl: null, boy: null };
@@ -3775,6 +3870,10 @@ function renderShop() {
   $('#paneGirlName').textContent = t.girlL || S.names[0] || (S.lang === 'fa' ? 'دختر' : 'Girl');
   $('#paneBoyName').textContent = t.boyL || S.names[1] || (S.lang === 'fa' ? 'پسر' : 'Boy');
   $('#shopCoins').textContent = S.lang === 'fa' ? faNum(S.coins) : String(S.coins);
+  const ci = $('#codeInput'), cl = $('#codeMsg'), btn = $('#btnCode');
+  if (ci) { ci.placeholder = t.codePh || 'code'; }
+  if (btn) btn.textContent = t.codeBtn || 'Redeem';
+  if (cl && !cl.dataset.sticky) cl.textContent = t.codeHint || '';
   const pt = $('#purseTitle'); if (pt) pt.textContent = '♦ ' + (S.lang === 'fa' ? faNum(S.coins) : S.coins);
 
   ['girl', 'boy'].forEach((kind) => {
@@ -4223,6 +4322,50 @@ function wire() {
   const bs = $('#btnShop'); if (bs) bs.addEventListener('click', () => { Snd.play('tap'); openShop(); });
   const bsb = $('#btnShopBack'); if (bsb) bsb.addEventListener('click', () => { Snd.play('tap'); closeShop(); });
   const bsd = $('#btnShopDone'); if (bsd) bsd.addEventListener('click', () => { Snd.play('tap'); closeShop(); });
+  const bnt = $('#btnNetTest');
+  if (bnt) bnt.addEventListener('click', () => {
+    const out = $('#mpNetOut');
+    if (out) { out.textContent = '…'; out.className = 'mp-net'; }
+    Net.lib((ok) => {
+      if (!ok) { if (out) { out.textContent = 'lib failed'; out.className = 'mp-net bad'; } return; }
+      let bi = 0;
+      const tryOne = () => {
+        if (bi >= BROKERS.length) { if (out) { out.textContent = 'all brokers blocked'; out.className = 'mp-net bad'; } return; }
+        const url = BROKERS[bi++];
+        const cl = window.mqtt.connect(url, { clientId: 'gkprobe' + Math.random().toString(16).slice(2, 8), clean: true, reconnectPeriod: 0, connectTimeout: 6000, protocolVersion: 4 });
+        let done = false;
+        const timer = setTimeout(() => { if (!done) { done = true; try { cl.end(true); } catch (e) {} tryOne(); } }, 7000);
+        cl.on('connect', () => {
+          if (done) return; done = true; clearTimeout(timer);
+          if (out) { out.textContent = 'online ✓ ' + url.replace('wss://', ''); out.className = 'mp-net ok'; }
+          try { cl.end(true); } catch (e) {}
+        });
+        cl.on('error', () => { if (!done) { done = true; clearTimeout(timer); try { cl.end(true); } catch (e) {} tryOne(); } });
+      };
+      tryOne();
+    });
+  });
+  const bc = $('#btnCode'), cin = $('#codeInput');
+  const doCode = () => {
+    const msg = $('#codeMsg');
+    if (!cin) return;
+    const r = redeemCode(cin.value);
+    if (r.ok) {
+      Snd.play('win'); haptic('success');
+      cin.value = '';
+      if (msg) { msg.dataset.sticky = '1'; msg.textContent = (T().codeOk || '+') + ' ♦ ' + (S.lang === 'fa' ? faNum(r.amount) : r.amount); msg.className = 'code-msg ok'; }
+      renderShop(); paintTitle();
+    } else {
+      Snd.play('hurt');
+      if (msg) {
+        msg.dataset.sticky = '1';
+        msg.textContent = r.reason === 'used' ? (T().codeUsed || 'used') : (T().codeBad || 'invalid');
+        msg.className = 'code-msg bad';
+      }
+    }
+  };
+  if (bc) bc.addEventListener('click', doCode);
+  if (cin) cin.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') doCode(); });
   $('#btnHostStart').addEventListener('click', () => { Snd.play('tap'); hostStartGame(); });
   $('#btnMPCancel').addEventListener('click', () => { Snd.play('tap'); leaveOnline(); });
   $('#modalMP').addEventListener('click', (e) => { if (e.target.id === 'modalMP') leaveOnline(); });
@@ -4322,7 +4465,7 @@ function boot() {
     tpChar: (kind) => game.players[kind],
     gem(i) { const g = game.gems[i]; if (g) { g.got = true; game.gems.every(x => x.got) && openGate(); } },
     gate() { openGate(); },
-    Net, handler, REMOTE, IP, BROKERS, shareLinkFor, openShop, renderShop, SKINS, S, buySkin, equipSkin,
+    Net, handler, REMOTE, IP, BROKERS, shareLinkFor, openShop, renderShop, SKINS, S, buySkin, equipSkin, redeemCode,
     netMode(m) { Net.mode = m; modeChoice = m === 'one' ? 'one' : 'two'; paintModeUI(); },
     setPeer(v) { Net.peer = v; },
   };
