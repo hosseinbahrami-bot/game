@@ -1890,9 +1890,15 @@ const PH = {
   coyote: 0.09,
   buffer: 0.12,
   maxFall: 1500,
-  threadRest: 190,
-  threadMax: 300,
-  threadK: 18,
+  threadRest: 320,
+  threadMax: 560,
+  threadK: 10,
+  /* with three or four characters the run is long and the rope must not
+     fling the player who is simply running ahead: it gets a longer leash
+     and a softer pull (it still snaps when you separate on purpose) */
+  threadRestWide: 380,
+  threadMaxWide: 640,
+  threadK: 8,
   threadDampX: 1.4,
 };
 const R = 17;      // player half-width
@@ -2200,19 +2206,22 @@ function update(dt) {
   // ---- lasso threads: every character is linked to the others
   {
     const prs = pairs();
+    game.players3plus = prs.length > 0 && plist().length >= 3;
     let maxStrain = 0;
     for (const [P, Q] of prs) {
       const dx = Q.x - P.x, dy = Q.y - P.y;
       const dist = Math.hypot(dx, dy) || 0.001;
       const ux = dx / dist, uy = dy / dist;
       const long = isG2(P.kind) || isG2(Q.kind);
-      const rest = PH.threadRest * (long ? 1.25 : 1);
-      const maxD = PH.threadMax * (long ? 1.3 : 1);
+      const wide = game.players3plus ? PH.threadRestWide : PH.threadRest;
+      const rest = wide * (long ? 1.25 : 1);
+      const maxD = (game.players3plus ? PH.threadMaxWide : PH.threadMax) * (long ? 1.3 : 1);
+      const kk = game.players3plus ? PH.threadK * 0.8 : PH.threadK;
       const strain = clamp((dist - rest) / (maxD - rest), 0, 1);
       maxStrain = Math.max(maxStrain, strain);
       if (dist > rest) {
         const over = dist - rest;
-        const a = Math.min(PH.threadK * over, 2600);
+        const a = Math.min(kk * over, 2600);
         P.vx += ux * a * dt; P.vy += uy * a * 0.9 * dt;
         Q.vx -= ux * a * dt; Q.vy -= uy * a * 0.9 * dt;
         const relV = (Q.vx - P.vx) * ux + (Q.vy - P.vy) * uy;
@@ -3529,8 +3538,14 @@ function handler(m) {
         // has drifted far away (a dropped packet), never for small jitter
         if (op && game.state === 'play') {
           const d = Math.abs(op.x - m.x);
-          if (d > 260) { op.x = m.x; op.vx = 0; op.vy = 0; }
-          else if (d > 90) { op.x = lerp(op.x, m.x, 0.28); op.vx = lerp(op.vx, m.vx || op.vx, 0.3); }
+          const lead = Math.sign((m.vx || 0)) * Math.sign(m.x - op.x);
+          if (d > 460) { op.x = m.x; op.vx = m.vx || 0; op.vy = 0; }
+          else if (d > 120) {
+            // a guest reporting the same direction (lead >= 0) is only lagging,
+            // so pull gently; a real disagreement gets corrected faster
+            op.x = lerp(op.x, m.x, lead >= 0 ? 0.16 : 0.3);
+            op.vx = lerp(op.vx, m.vx || op.vx, lead >= 0 ? 0.2 : 0.35);
+          }
         }
       }
       break;
