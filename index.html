@@ -637,6 +637,16 @@ body{
 .local-count button{width:44px;padding:7px 0;border:0;border-radius:10px;cursor:pointer;font-family:inherit;
   font-size:13px;font-weight:700;color:#c9d6ff;background:transparent;transition:.18s}
 .local-count button.on{background:linear-gradient(140deg,#8ef4ff,#a78bfa);color:#07131f}
+
+/* partner link badge (only during online play) */
+.net-badge{
+  display:block; width:max-content; max-width:100%; margin:3px auto 0; padding:2px 9px; border-radius:999px;
+  font-size:10.5px; font-weight:700; letter-spacing:.2px;
+  color:#c9f7d8; background:rgba(46,196,120,.16);
+  border:1px solid rgba(90,226,150,.35); white-space:nowrap;
+}
+.net-badge.bad{ color:#ffe0b5; background:rgba(255,170,60,.15); border-color:rgba(255,186,90,.4); }
+.net-badge.hidden{ display:none; }
 </style>
 </head>
 <body>
@@ -755,6 +765,7 @@ body{
     <button class="icon-btn" id="btnPause" aria-label="pause">❚❚</button>
     <div class="hud-mid">
       <div class="hud-lvl" id="hudLvl">۱ · طلوع</div>
+      <div class="net-badge hidden" id="netBadge"></div>
       <div class="hud-hint" id="hudHint"></div>
       <div class="hud-goal"><div class="goal-bar"><i id="goalFill"></i></div><span id="goalTxt">♦ ۰/۳</span></div>
     </div>
@@ -1373,6 +1384,10 @@ const Net = {
   hostRoster: null,
   lastPeerMsg: 0,         // last time anything arrived from the partner
   wd: 0,                  // presence watchdog
+  syncMs: 90,             // host world snapshot interval (free brokers drop bursts)
+  inMs: 80,               // guest input interval
+  ping: 0,
+  clocks: {},             // per-character clock offset + jitter estimate
 
   log(s) { try { this.onLog && this.onLog(s); } catch (e) {} },
 
@@ -1911,6 +1926,10 @@ function makePlayer(kind, x, y) {
   return {
     kind, x, y, vx: 0, vy: 0, grounded: false, coyote: 0, buffer: 0,
     face: 1, anim: 0, squash: 0, inv: 0, popping: 0, blink: rnd(0, 4),
+    // smoothed copy used only for drawing (keeps remotes silky without
+    // letting the renderer touch physics)
+    rx: x, ry: y, rvx: 0, rvy: 0, rface: 1, ranim: 0, rgrounded: true, rsquash: 0,
+    netLag: 0, pingT: 0,
     onMover: null,
   };
 }
@@ -2104,6 +2123,7 @@ function doJump(p, air = false) {
 function update(dt) {
   const L = game.level; if (!L) return;
   game.time += dt;
+  game.tick = (game.tick || 0) + 1;
   game.hintT += dt;
 
   // ---- movers
@@ -2129,6 +2149,22 @@ function update(dt) {
       const m = p.onMover;
       p.x += m.dx; p.y += m.dy;
       if (Math.abs(p.y + HH - m.y) > 3 || p.x + R < m.x || p.x - R > m.x + m.w) p.onMover = null;
+    }
+  }
+
+  // ---- remote characters: played back from their snapshot buffer
+  if (Net.mode !== 'one') {
+    const now = performance.now();
+    for (const p of plist()) {
+      if (p.kind === myKind() || !p.haveT) continue;
+      const tg = remoteTarget(p, now);
+      if (!tg) continue;
+      p.tx = tg[0]; p.ty = tg[1];
+      const dx = tg[0] - p.x, dy = tg[1] - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 300) { p.x = tg[0]; p.y = tg[1]; }
+      else { const k = 1 - Math.exp(-dt * 30); p.x += dx * k; p.y += dy * k; }
+      p.netLag = lerp(p.netLag || 0, d, 0.1);
     }
   }
 
@@ -2167,17 +2203,22 @@ function update(dt) {
     }
     // send my own character's input to everyone else
     const me = game.players[myKind()];
-    if (me && Net.peer && performance.now() - Net.lastSent > 45) {
+    if (me && Net.peer && performance.now() - Net.lastSent > (Net.inMs || 80)) {
       Net.lastSent = performance.now();
-      Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), vx: Math.round(me.vx), a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x) });
+      Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), y: Math.round(me.y), vx: Math.round(me.vx), vy: Math.round(me.vy),
+        f: me.face > 0 ? 1 : 0, a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x),
+        st: Math.round(performance.now()) });
     }
     // the host owns the world: broadcast every character + world state
-    if (Net.mode === 'host' && Net.peer && performance.now() - Net.lastSync > 110) {
+    if (Net.mode === 'host' && Net.peer && performance.now() - Net.lastSync > (Net.syncMs || 90)) {
       Net.lastSync = performance.now();
       const ga = {};
-      for (const p of plist()) ga[p.kind] = [Math.round(p.x), Math.round(p.y)];
+      for (const p of plist()) {
+        ga[p.kind] = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10,
+          Math.round(p.vx), Math.round(p.vy), p.face > 0 ? 1 : 0, p.grounded ? 1 : 0];
+      }
       Net.send({
-        t: 'sync', tm: +game.time.toFixed(2), ga,
+        t: 'sync', st: Math.round(performance.now()), tm: +game.time.toFixed(2), tn: game.tick, ga,
         lv: game.lives, gs: game.gems.map(g => g.got ? 1 : 0), op: game.exit.open ? 1 : 0,
       });
     }
@@ -3071,7 +3112,122 @@ function drawOrb(g, o, t) {
 }
 
 /* ---------- characters ---------- */
-function drawChar(g, p, t, skOverride) {
+/* ------------------------------------------------------------------
+   NET SNAPSHOT BUFFER
+   Free MQTT brokers deliver packets in little bursts, so chasing the
+   newest position always looks like stop-and-go. Instead each character
+   that belongs to another phone keeps a short buffer of snapshots
+   stamped with the *sender's* clock, and we play that buffer back a
+   little late, blending between the two snapshots around that moment.
+   Result: continuous motion even when packets arrive in clumps.
+   ------------------------------------------------------------------ */
+function feedSnap(p, x, y, vx, vy, st, now) {
+  if (!p || x === undefined) return;
+  const c = Net.clocks[p.kind] || (Net.clocks[p.kind] = { off: null, lo: 1e9, hi: 0 });
+  const d = now - st;                       // how late this packet was
+  if (c.off === null) { c.off = d; c.lo = d; c.hi = d; }
+  else {
+    // min/max drift down/up slowly so the estimate follows clock drift
+    c.lo = Math.min(c.lo + 0.25, d);
+    c.hi = Math.max(c.hi - 0.25, d);
+    c.off = c.lo;
+  }
+  if (vx !== undefined) p.vx = vx;
+  if (vy !== undefined) p.vy = vy;
+  p.buf = p.buf || [];
+  const far = Math.hypot(p.x - x, p.y - y);
+  if (far > 300) { p.x = x; p.y = y; p.buf.length = 0; }   // respawn / teleport
+  p.buf.push({ t: st, x, y });
+  if (p.buf.length > 24) p.buf.shift();
+  p.haveT = true;
+}
+
+/* where this character should be drawn/simulated right now */
+function remoteTarget(p, now) {
+  const c = Net.clocks[p.kind];
+  if (!c || c.off === null || !p.buf || !p.buf.length) return null;
+  const jitter = clamp((c.hi - c.lo) * 1.15 + 45, 55, 340);
+  const hostNow = (now - c.off) - jitter;    // sender-clock time we replay
+  const buf = p.buf;
+  while (buf.length > 2 && hostNow - buf[1].t > 400) buf.shift();
+  let i = 0;
+  while (i < buf.length - 1 && buf[i + 1].t <= hostNow) i++;
+  const a = buf[i], b = buf[i + 1];
+  if (a && b && b.t > a.t) {
+    const k = clamp((hostNow - a.t) / (b.t - a.t), 0, 1);
+    return [lerp(a.x, b.x, k), lerp(a.y, b.y, k)];
+  }
+  if (a) {
+    // the buffer ran dry: keep moving in the direction the packet said, but
+    // ease it back over ~250 ms so a long gap never looks like a slide
+    const stale = hostNow - a.t;
+    const ex = Math.min(stale, 250) / 1000 * Math.max(0, 1 - stale / 400);
+    return [a.x + (p.vx || 0) * ex, a.y + (p.vy || 0) * ex];
+  }
+  return [buf[0].x, buf[0].y];
+}
+
+/* a drawing-only smoothed copy of a character. Local characters follow their
+   own physics closely; remote ones get a slightly longer tail so packets
+   arriving every ~50 ms still read as one continuous motion. */
+function smoothRender(p, dt, t) {
+  const mine = (p.kind === myKind()) && Net.mode !== 'one';
+  const kp = mine ? 0.9 : 0.26;           // position follow
+  const kv = mine ? 0.7 : 0.22;
+  const dx = p.x - p.rx, dy = p.y - p.ry;
+  if (Math.abs(dx) + Math.abs(dy) > 420) { p.rx = p.x; p.ry = p.y; }   // respawn/teleport
+  else {
+    p.rx += dx * kp; p.ry += dy * kp;
+  }
+  p.rvx = lerp(p.rvx, (p.vx || 0), kv);
+  p.rvy = lerp(p.rvy, (p.vy || 0), kv);
+  if (p.vx > 20) p.rface = 1; else if (p.vx < -20) p.rface = -1;
+  p.ranim = (p.ranim || 0) + Math.abs(p.rvx) * dt * 0.02 + dt * 1.6;
+  p.rsquash = lerp(p.rsquash || 0, p.squash || 0, 0.25);
+  p.rgrounded = p.grounded;
+  // show how far behind the network copy is (used by HUD + tag)
+  const lag = Math.abs(p.x - p.rx) + Math.abs(p.y - p.ry);
+  p.netLag = lerp(p.netLag || 0, lag, 0.1);
+}
+
+/* floating tag over the partner's head: colour chip, name, and an arrow that
+   points to them when they are off screen */
+function drawPartnerTag(g, p, t) {
+  const fa = S.lang === 'fa';
+  const nm = (T().kindName && T().kindName[p.kind]) || p.kind;
+  const sk = skinOf(p.kind);
+  const offL = p.x < view.camX - view.W / view.s / 2 - 20;
+  const offR = p.x > view.camX + view.W / view.s / 2 + 20;
+  if (offL || offR) return;                       // edge arrow is drawn in screen space
+  const y = p.ry - 52;
+  g.save();
+  g.font = '700 12px Vazirmatn, system-ui, sans-serif';
+  g.textAlign = 'center';
+  const w = g.measureText(nm).width + 22;
+  g.fillStyle = 'rgba(8,16,32,.62)';
+  g.beginPath();
+  const rr = 9;
+  g.moveTo(p.rx - w / 2 + rr, y - 11);
+  g.arcTo(p.rx + w / 2, y - 11, p.rx + w / 2, y + 11, rr);
+  g.arcTo(p.rx + w / 2, y + 11, p.rx - w / 2, y + 11, rr);
+  g.arcTo(p.rx - w / 2, y + 11, p.rx - w / 2, y - 11, rr);
+  g.arcTo(p.rx - w / 2, y - 11, p.rx + w / 2, y - 11, rr);
+  g.closePath(); g.fill();
+  g.fillStyle = sk.cloth || '#9fe';
+  g.beginPath(); g.arc(p.rx - w / 2 + 9, y, 3.2, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(232,242,255,.92)';
+  g.fillText(nm, p.rx + 4, y + 4);
+  g.restore();
+  void fa; void t;
+}
+
+function drawChar(g, p, t, skOverride, smooth) {
+  if (smooth) {
+    p = Object.assign({}, p, {
+      x: p.rx, y: p.ry, vx: p.rvx, vy: p.rvy,
+      face: p.rface, anim: p.ranim, squash: p.rsquash, grounded: p.rgrounded,
+    });
+  }
   const isGirl = isGirlKind(p.kind);
   const sk = skOverride || skinOf(p.kind);
   const speed = Math.abs(p.vx);
@@ -3347,6 +3503,71 @@ function drawThread(g, A, B, t) {
   }
 }
 
+/* small "partner connection" badge in the HUD: green = smooth, amber = laggy.
+   It gives immediate feedback that the other phone is really there. */
+let netBadgeT = 0;
+function paintNetBadge() {
+  const now = performance.now();
+  if (now - netBadgeT < 200) return;
+  netBadgeT = now;
+  const el = $('#netBadge');
+  if (!el) return;
+  if (Net.mode === 'one' || !Net.peer) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const fa = S.lang === 'fa';
+  const p = Net.ping || 0;
+  let lags = 0;
+  for (const k of KINDS) {
+    const pp = game.players[k];
+    if (pp && k !== myKind()) lags = Math.max(lags, pp.netLag || 0);
+  }
+  const bad = p > 260 || lags > 90;
+  el.classList.toggle('bad', bad);
+  const nm = fa ? 'همبازی' : 'partner';
+  const ms = fa ? faNum(Math.round(p)) : Math.round(p);
+  el.textContent = bad
+    ? (fa ? `◍ ${nm} · تأخیر ${ms}ms` : `◍ ${nm} · ${ms}ms lag`)
+    : (fa ? `◉ ${nm} وصل · ${ms}ms` : `◉ ${nm} live · ${ms}ms`);
+}
+
+/* when the partner is outside the view, show a coloured arrow on that edge so
+   it is never a mystery where they went */
+function drawEdgeArrows(g, t) {
+  if (Net.mode === 'one' || game.state !== 'play') return;
+  const halfW = view.W / view.s / 2;
+  for (const p of plist()) {
+    if (p.kind === myKind()) continue;
+    const left = p.x < view.camX - halfW + 30;
+    const right = p.x > view.camX + halfW - 30;
+    if (!left && !right) continue;
+    const sk = skinOf(p.kind);
+    const y = Math.min(Math.max((view.oy + p.ry * view.s), 90), view.H - 90);
+    const x = left ? 26 : view.W - 26;
+    const dir = left ? -1 : 1;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const rg = g.createRadialGradient(x, y, 0, x, y, 34);
+    rg.addColorStop(0, 'rgba(255,255,255,.20)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(x - 36, y - 36, 72, 72);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = sk.cloth || '#9fe';
+    g.beginPath();
+    g.moveTo(x + dir * 13, y);
+    g.lineTo(x - dir * 7, y - 11);
+    g.lineTo(x - dir * 7, y + 11);
+    g.closePath(); g.fill();
+    g.globalAlpha = 0.9;
+    g.fillStyle = 'rgba(232,242,255,.9)';
+    g.font = '700 11px Vazirmatn, system-ui, sans-serif';
+    g.textAlign = 'center';
+    const nm = (T().kindName && T().kindName[p.kind]) || p.kind;
+    g.fillText(nm, x, y + 30);
+    g.restore();
+  }
+  void t;
+}
+
 function render() {
   const g = ctx;
   const dpr = view.dpr;
@@ -3377,8 +3598,18 @@ function render() {
   // lasso threads behind the characters
   for (const [P, Q] of pairs()) drawThread(g, P, Q, t);
 
-  // characters
-  for (const p of plist()) drawChar(g, p, t);
+  // characters: remotes are drawn from a smoothed copy so a lost packet never
+  // shows up as a stutter (physics is untouched)
+  const rdt = Math.min(0.05, game.rdt || 0.016);
+  for (const p of plist()) smoothRender(p, rdt, t);
+  for (const p of plist()) drawChar(g, p, t, null, true);
+
+  paintNetBadge();
+
+  // name tags above the characters of the other phone(s)
+  if (Net.mode !== 'one' && game.state === 'play') {
+    for (const p of plist()) if (p.kind !== myKind()) drawPartnerTag(g, p, t);
+  }
 
   // sparks / particles
   for (const s of game.sparks) {
@@ -3395,6 +3626,8 @@ function render() {
   }
   g.globalAlpha = 1;
   g.restore();
+
+  drawEdgeArrows(g, t);
 
   // vignette + damage flash
   const vg = g.createRadialGradient(view.W / 2, view.H / 2, Math.min(view.W, view.H) * 0.3,
@@ -3441,12 +3674,22 @@ function applyRoster(list) {
 }
 
 function syncRoster() {
-  const hostChar = Net.mode === 'host' ? 'girl' : 'girl';
+  const hostChar = 'girl';
   const set = [hostChar];
   const gs = Net.guests || {};
   for (const k in gs) { const c = gs[k]; if (c && !set.includes(c)) set.push(c); }
   // keep a stable order so slots/colours never jump around
   game.roster = KINDS.filter((k) => set.includes(k));
+  // someone joined while the level is running: put their character in the world
+  // right away (otherwise the guest would drive a character that does not exist)
+  if (game.state === 'play' || game.state === 'countdown') {
+    for (const k of game.roster) {
+      if (game.players[k]) continue;
+      const sp = (game.level && game.level.spawn && (game.level.spawn[KIND_SLOT[k]] || game.level.spawn[0])) || [120, 520];
+      const x = (game.players.girl && game.players.girl.x) || sp[0];
+      game.players[k] = makePlayer(k, x + 40, sp[1] - HH);
+    }
+  }
   return game.roster;
 }
 
@@ -3458,8 +3701,9 @@ function handler(m) {
         const was = Net.peer;
         Net.peer = true;
         Net.lastPeerMsg = performance.now();
-        if (Net.mode === 'host') {
+          if (Net.mode === 'host') {
           Net.guests = Net.guests || {};
+          if (Net.clocks) delete Net.clocks[m.from];
           if (!Net.guests[m.from]) {
             const taken = ['girl'].concat(Object.values(Net.guests));
             const free = KINDS.find((k) => !taken.includes(k)) || null;
@@ -3488,7 +3732,22 @@ function handler(m) {
         setWhoLine(m.k);
       }
       if (Array.isArray(m.roster)) { Net.hostRoster = m.roster.slice(0, 4); game.roster = m.roster.slice(0, 4); }
+      // a phone that joins while the host is already playing must ask for the level
+      if (game.state !== 'play' && Net.mode === 'guest') Net.send({ t: 'hi2' });
       toast((S.lang === 'fa' ? 'شما هستید: ' : 'You are: ') + (T().kindName && T().kindName[m.k] ? T().kindName[m.k] : m.k));
+      break;
+    }
+    case 'hi2': {
+      if (Net.mode !== 'host') return;
+      if (m.to && m.to !== Net.sid) return;
+      if (game.state === 'play' || game.state === 'countdown') {
+        Net.send({ t: 'start', i: game.li, roster: game.roster.slice() });
+        // a couple of immediate snapshots so the newcomer sees everyone at once
+        const ga = {};
+        for (const p of plist()) ga[p.kind] = [Math.round(p.x), Math.round(p.y), Math.round(p.vx), 0, p.face > 0 ? 1 : 0, p.grounded ? 1 : 0];
+        Net.send({ t: 'sync', st: Math.round(performance.now()), tm: +game.time.toFixed(2), ga, lv: game.lives,
+          gs: game.gems.map(g => g.got ? 1 : 0), op: game.exit.open ? 1 : 0 });
+      }
       break;
     }
     case 'full': {
@@ -3507,17 +3766,21 @@ function handler(m) {
       if (Net.mode !== 'guest') return;
       // host clock is the master clock (keeps movers / orbs / enemies in phase)
       if (typeof m.tm === 'number' && Math.abs(m.tm - game.time) > 0.12) game.time = m.tm;
+      if (m.st) Net.ping = clamp(performance.now() - m.st, 0, 2000);
       const ga = m.ga;
-      const put = (p, x, y) => {
-        if (!p || x === undefined) return;
-        if (Math.hypot(p.x - x, p.y - y) > 120) { p.x = x; p.y = y; p.vx = 0; p.vy = 0; }
-        else { p.x = lerp(p.x, x, 0.5); p.y = lerp(p.y, y, 0.5); }
+      const st = m.st || (performance.now() - 40);
+      const put = (p, a) => {
+        if (!p || !a || a[0] === undefined) return;
+        if (p.kind === myKind()) return;              // my own character is local
+        if (a[4] !== undefined) p.face = a[4] ? 1 : -1;
+        if (a[5] !== undefined) p.grounded = !!a[5];
+        feedSnap(p, a[0], a[1], a[2], a[3], st, performance.now());
       };
       if (Array.isArray(ga)) {                       // old 2-player payload
-        put(game.players.boy, ga[0], ga[1]);
-        put(game.players.girl, ga[2], ga[3]);
+        put(game.players.boy, [ga[0], ga[1]]);
+        put(game.players.girl, [ga[2], ga[3]]);
       } else if (ga && typeof ga === 'object') {
-        for (const k of KINDS) if (ga[k]) put(game.players[k], ga[k][0], ga[k][1]);
+        for (const k of KINDS) if (ga[k]) put(game.players[k], ga[k]);
       }
       if (typeof m.lv === 'number') game.lives = m.lv;
       if (Array.isArray(m.gs)) game.gems.forEach((gm, i) => { if (m.gs[i] && !gm.got) { gm.got = true; gm.pop = 0; } });
@@ -3532,21 +3795,16 @@ function handler(m) {
       const k = m.k || 'boy';
       Net.remotes = Net.remotes || {};
       Net.remotes[k] = { active: !!m.a, x: m.tx };
-      if (m.x !== undefined) {
-        const op = game.players[k];
-        // a guest's character is simulated by the host; only re-seat it when it
-        // has drifted far away (a dropped packet), never for small jitter
-        if (op && game.state === 'play') {
-          const d = Math.abs(op.x - m.x);
-          const lead = Math.sign((m.vx || 0)) * Math.sign(m.x - op.x);
-          if (d > 460) { op.x = m.x; op.vx = m.vx || 0; op.vy = 0; }
-          else if (d > 120) {
-            // a guest reporting the same direction (lead >= 0) is only lagging,
-            // so pull gently; a real disagreement gets corrected faster
-            op.x = lerp(op.x, m.x, lead >= 0 ? 0.16 : 0.3);
-            op.vx = lerp(op.vx, m.vx || op.vx, lead >= 0 ? 0.2 : 0.35);
-          }
-        }
+      let op = game.players[k];
+      if (!op && game.state === 'play' && game.roster.includes(k)) {
+        // the character exists in the roster but not yet in the world
+        syncRoster();
+        op = game.players[k];
+      }
+      if (op && game.state === 'play') {
+        // the guest owns its own character: keep its snapshots and replay them
+        if (m.x !== undefined) feedSnap(op, m.x, m.y, m.vx, m.vy, m.st || (performance.now() - 40), performance.now());
+        if (m.f !== undefined) op.face = m.f ? 1 : -1;
       }
       break;
     }
