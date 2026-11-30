@@ -1387,6 +1387,7 @@ const Net = {
   syncMs: 90,             // host world snapshot interval (free brokers drop bursts)
   inMs: 80,               // guest input interval
   ping: 0,
+  qos: 0,                 // 0 = lowest latency; the buffer below absorbs gaps
   clocks: {},             // per-character clock offset + jitter estimate
 
   log(s) { try { this.onLog && this.onLog(s); } catch (e) {} },
@@ -1513,7 +1514,9 @@ const Net = {
   raw(obj) {
     try {
       if (this.client && this.client.connected) {
-        this.client.publish(this.topic(obj.__code || this.code), JSON.stringify(obj), { qos: 0 });
+        // qos 1: free brokers drop a big share of qos-0 traffic, which is what
+        // made the other phone's character arrive in clumps
+        this.client.publish(this.topic(obj.__code || this.code), JSON.stringify(obj), { qos: this.qos == null ? 1 : this.qos });
       }
     } catch (e) {}
   },
@@ -1914,6 +1917,9 @@ const PH = {
   threadRestWide: 380,
   threadMaxWide: 640,
   threadK: 8,
+  threadRestOnline: 560,
+  threadMaxOnline: 980,
+  threadKOnline: 7,
   threadDampX: 1.4,
 };
 const R = 17;      // player half-width
@@ -1945,6 +1951,14 @@ const isGirlKind = (k) => k === 'girl' || k === 'girl2';
 const isG2 = (k) => k === 'girl2' || k === 'boy2';
 const SKIN_KEY = { girl: 'girl', boy: 'boy', girl2: 'girl', boy2: 'boy' };
 const KCOL = { girl: '#8ef4ff', boy: '#ff9ad2', girl2: '#c9a4ff', boy2: '#ffd479' };
+/* a character that belongs to another phone: its motion comes from the
+   network, so this phone must not run physics or rope forces on it (that is
+   what made the partner look like it kept being dragged backwards) */
+function isRemoteChar(k) {
+  if (Net.mode === 'one' || !Net.peer) return false;
+  return k !== myKind();
+}
+
 function plist() {
   const out = [];
   for (const k of KINDS) { const p = game.players[k]; if (p) out.push(p); }
@@ -2157,13 +2171,19 @@ function update(dt) {
     const now = performance.now();
     for (const p of plist()) {
       if (p.kind === myKind() || !p.haveT) continue;
-      const tg = remoteTarget(p, now);
+      const tg = remoteTarget(p, dt, now);
       if (!tg) continue;
-      p.tx = tg[0]; p.ty = tg[1];
-      const dx = tg[0] - p.x, dy = tg[1] - p.y;
+      // low-pass the target itself: the rope tug and tiny corrections travel in
+      // the packets, and drawing them literally is what shows up as shivering
+      if (p.stx == null) { p.stx = tg[0]; p.sty = tg[1]; }
+      const lk = 1 - Math.exp(-dt * 18);            // ~55 ms time constant
+      p.stx += (tg[0] - p.stx) * lk;
+      p.sty += (tg[1] - p.sty) * lk;
+      p.tx = p.stx; p.ty = p.sty;
+      const dx = p.stx - p.x, dy = p.sty - p.y;
       const d = Math.hypot(dx, dy);
-      if (d > 300) { p.x = tg[0]; p.y = tg[1]; }
-      else { const k = 1 - Math.exp(-dt * 30); p.x += dx * k; p.y += dy * k; }
+      if (d > 320) { p.x = p.stx; p.y = p.sty; }
+      else { const k = 1 - Math.exp(-dt * 20); p.x += dx * k; p.y += dy * k; }
       p.netLag = lerp(p.netLag || 0, d, 0.1);
     }
   }
@@ -2201,9 +2221,11 @@ function update(dt) {
         IP[k].active = false; IP[k].id = null;
       }
     }
-    // send my own character's input to everyone else
+    // a guest streams its own character's input; the host turns that into the
+    // shared snapshot everybody else follows (two streams into one buffer is
+    // what made the partner stutter)
     const me = game.players[myKind()];
-    if (me && Net.peer && performance.now() - Net.lastSent > (Net.inMs || 80)) {
+    if (Net.mode === 'guest' && me && Net.peer && performance.now() - Net.lastSent > (Net.inMs || 80)) {
       Net.lastSent = performance.now();
       Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), y: Math.round(me.y), vx: Math.round(me.vx), vy: Math.round(me.vy),
         f: me.face > 0 ? 1 : 0, a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x),
@@ -2226,6 +2248,7 @@ function update(dt) {
 
   // ---- input → intent (dead-zone + smoothing so taps don't stutter)
   for (const p of plist()) {
+    if (isRemoteChar(p.kind)) continue;      // no local input for someone else's character
     const ip = IP[p.kind] || { active: false, x: 0 };
     const kk = (p.kind === 'girl' || p.kind === 'girl2')
       ? { l: 'a', r: 'd' } : { l: 'arrowleft', r: 'arrowright' };
@@ -2254,36 +2277,42 @@ function update(dt) {
       const dist = Math.hypot(dx, dy) || 0.001;
       const ux = dx / dist, uy = dy / dist;
       const long = isG2(P.kind) || isG2(Q.kind);
-      const wide = game.players3plus ? PH.threadRestWide : PH.threadRest;
+      // online play: the mate walks on another phone, so a tug would pull your
+      // own character around for no visible reason. The leash gets long and the
+      // pull very soft; it only "bites" when the two really separate.
+      const online = Net.mode !== 'one';
+      const wide = online ? PH.threadRestOnline : (game.players3plus ? PH.threadRestWide : PH.threadRest);
       const rest = wide * (long ? 1.25 : 1);
-      const maxD = (game.players3plus ? PH.threadMaxWide : PH.threadMax) * (long ? 1.3 : 1);
-      const kk = game.players3plus ? PH.threadK * 0.8 : PH.threadK;
+      const maxD = (online ? PH.threadMaxOnline : (game.players3plus ? PH.threadMaxWide : PH.threadMax)) * (long ? 1.3 : 1);
+      const kk = online ? PH.threadKOnline : (game.players3plus ? PH.threadK * 0.8 : PH.threadK);
       const strain = clamp((dist - rest) / (maxD - rest), 0, 1);
       maxStrain = Math.max(maxStrain, strain);
+      const pOwn = !isRemoteChar(P.kind), qOwn = !isRemoteChar(Q.kind);
       if (dist > rest) {
         const over = dist - rest;
         const a = Math.min(kk * over, 2600);
-        P.vx += ux * a * dt; P.vy += uy * a * 0.9 * dt;
-        Q.vx -= ux * a * dt; Q.vy -= uy * a * 0.9 * dt;
+        if (pOwn) { P.vx += ux * a * dt; P.vy += uy * a * 0.9 * dt; }
+        if (qOwn) { Q.vx -= ux * a * dt; Q.vy -= uy * a * 0.9 * dt; }
         const relV = (Q.vx - P.vx) * ux + (Q.vy - P.vy) * uy;
         if (relV > 0) {
           const dmp = Math.min(relV, relV * 5 * dt) * 0.5;
-          P.vx += ux * dmp; P.vy += uy * dmp;
-          Q.vx -= ux * dmp; Q.vy -= uy * dmp;
+          if (pOwn) { P.vx += ux * dmp; P.vy += uy * dmp; }
+          if (qOwn) { Q.vx -= ux * dmp; Q.vy -= uy * dmp; }
         }
       }
       if (dist > maxD) {
         const push = (dist - maxD) * Math.min(1, 7 * dt) * 0.5;
-        P.x += ux * push; P.y += uy * push;
-        Q.x -= ux * push; Q.y -= uy * push;
+        if (pOwn) { P.x += ux * push; P.y += uy * push; }
+        if (qOwn) { Q.x -= ux * push; Q.y -= uy * push; }
       }
     }
     game.threadStrain = lerp(game.threadStrain, maxStrain, 0.2);
     if (maxStrain > 0.82 && Math.random() < 0.05) Snd.play('twang');
   }
 
-  // ---- integrate players
+  // ---- integrate players (only the characters this phone actually owns)
   for (const p of plist()) {
+    if (isRemoteChar(p.kind)) continue;
     const dir = p.dir || 0;
     const accel = (p.grounded ? PH.accel : PH.airAccel) * (p.turning ? PH.turnBoost : 1);
     if (p.turning && p.grounded) p.vx *= 0.55;      // plant the feet, kill the icy slide
@@ -3136,38 +3165,36 @@ function feedSnap(p, x, y, vx, vy, st, now) {
   if (vy !== undefined) p.vy = vy;
   p.buf = p.buf || [];
   const far = Math.hypot(p.x - x, p.y - y);
-  if (far > 300) { p.x = x; p.y = y; p.buf.length = 0; }   // respawn / teleport
+  if (far > 300) { p.x = x; p.y = y; p.buf.length = 0; p.pt = null; p.predX = null; }   // respawn / teleport
+  const prevT = p.buf.length ? p.buf[p.buf.length - 1].t : 0;
+  if (prevT) {
+    const gap = st - prevT;
+    if (gap > 4 && gap < 600) p.gapA = p.gapA ? p.gapA * 0.85 + gap * 0.15 : gap;
+  }
   p.buf.push({ t: st, x, y });
+  const ahead = clamp((p.gapA || 90) * 1.15, 60, 190) / 1000;
+  p.predX = x + clamp(vx || 0, -PH.moveSpeed, PH.moveSpeed) * ahead;
+  p.predY = y + clamp(vy || 0, -900, 900) * ahead;
+  p.predT = st;
   if (p.buf.length > 24) p.buf.shift();
   p.haveT = true;
 }
 
-/* where this character should be drawn/simulated right now */
-function remoteTarget(p, now) {
-  const c = Net.clocks[p.kind];
-  if (!c || c.off === null || !p.buf || !p.buf.length) return null;
-  const jitter = clamp((c.hi - c.lo) * 1.15 + 45, 55, 340);
-  const hostNow = (now - c.off) - jitter;    // sender-clock time we replay
+/* where this character should be drawn right now.
+   When a snapshot arrives we store "position + a tiny lookahead" and hold it
+   until the next snapshot. Holding it (instead of letting the lookahead decay)
+   is what keeps the target from creeping backwards while a packet is late, so
+   the smoothed motion is always monotone. */
+function remoteTarget(p, dt, now) {
+  if (!p) return null;
+  if (p.predX != null) return [p.predX, p.predY];
   const buf = p.buf;
-  while (buf.length > 2 && hostNow - buf[1].t > 400) buf.shift();
-  let i = 0;
-  while (i < buf.length - 1 && buf[i + 1].t <= hostNow) i++;
-  const a = buf[i], b = buf[i + 1];
-  if (a && b && b.t > a.t) {
-    const k = clamp((hostNow - a.t) / (b.t - a.t), 0, 1);
-    return [lerp(a.x, b.x, k), lerp(a.y, b.y, k)];
-  }
-  if (a) {
-    // the buffer ran dry: keep moving in the direction the packet said, but
-    // ease it back over ~250 ms so a long gap never looks like a slide
-    const stale = hostNow - a.t;
-    const ex = Math.min(stale, 250) / 1000 * Math.max(0, 1 - stale / 400);
-    return [a.x + (p.vx || 0) * ex, a.y + (p.vy || 0) * ex];
-  }
-  return [buf[0].x, buf[0].y];
+  if (!buf || !buf.length) return null;
+  const n = buf[buf.length - 1];
+  return [n.x, n.y];
 }
 
-/* a drawing-only smoothed copy of a character. Local characters follow their
+/* a drawing-only smoothed copy of a character./* a drawing-only smoothed copy of a character./* a drawing-only smoothed copy of a character./* a drawing-only smoothed copy of a character. Local characters follow their
    own physics closely; remote ones get a slightly longer tail so packets
    arriving every ~50 ms still read as one continuous motion. */
 function smoothRender(p, dt, t) {
@@ -3523,7 +3550,10 @@ function paintNetBadge() {
   }
   const bad = p > 260 || lags > 90;
   el.classList.toggle('bad', bad);
-  const nm = fa ? 'همبازی' : 'partner';
+  // count the partners this phone can see right now
+  let n = 0;
+  for (const k of KINDS) if (k !== myKind() && game.players[k]) n++;
+  const nm = fa ? (n > 1 ? `${faNum(n)} همبازی` : 'همبازی') : (n > 1 ? `${n} partners` : 'partner');
   const ms = fa ? faNum(Math.round(p)) : Math.round(p);
   el.textContent = bad
     ? (fa ? `◍ ${nm} · تأخیر ${ms}ms` : `◍ ${nm} · ${ms}ms lag`)
@@ -3764,6 +3794,9 @@ function handler(m) {
     }
     case 'sync': {
       if (Net.mode !== 'guest') return;
+      // the snapshot carries the host's clock offset; measure RTT-ish delay of
+      // the link so the badge shows a real number
+      if (m.st) Net.ping = clamp(performance.now() - m.st - (Net.clocks.girl ? Net.clocks.girl.lo : 0), 0, 2000);
       // host clock is the master clock (keeps movers / orbs / enemies in phase)
       if (typeof m.tm === 'number' && Math.abs(m.tm - game.time) > 0.12) game.time = m.tm;
       if (m.st) Net.ping = clamp(performance.now() - m.st, 0, 2000);
@@ -3791,7 +3824,7 @@ function handler(m) {
       if (Net.mode === 'guest' && game.state === 'play') win();
       break;
     case 'in': {
-      if (Net.mode === 'one') return;
+      if (Net.mode !== 'host') return;      // guests follow the host snapshots instead
       const k = m.k || 'boy';
       Net.remotes = Net.remotes || {};
       Net.remotes[k] = { active: !!m.a, x: m.tx };
