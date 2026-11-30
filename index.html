@@ -343,14 +343,27 @@ body{
   .journey{ margin:10px 0 2px; }
 }
 /* ---------- landscape phones: keep the title compact ---------- */
+/* four names in one row when the screen is short */
 @media (max-height:520px){
-  #title{ justify-content:flex-start; padding-top:calc(14px + var(--safe-t)); }
-  .emblem svg{ width:54px; height:54px; }
-  #title h1{ font-size:30px; margin:0; }
+  .pair.four{ grid-template-columns:repeat(4,1fr); }
+  .pair.four .pcard{ padding:6px 7px; }
+  .pair.four .pl{ font-size:10px; }
+  .pair.four input{ font-size:11px; padding:0; }
+  .pair.four .dot{ width:6px; height:6px; }
+  #title .sub{ display:none; }
+}
+@media (max-height:520px){
+  /* the title card can now hold four players — let it scroll a little
+     instead of clipping the play button */
+  #title{ justify-content:flex-start; padding-top:calc(10px + var(--safe-t)); overflow-y:auto; }
+  .emblem svg{ width:44px; height:44px; }
+  #title h1{ font-size:26px; margin:0; }
   #title .sub{ font-size:11.5px; margin-top:2px; max-width:44ch; line-height:1.6; }
   .journey{ margin:6px 0 0; }
   .journey .jdot{ width:16px; height:3px; }
-  .panel{ margin-top:8px; padding:10px 12px 12px; max-width:520px; border-radius:18px; }
+  .panel{ margin-top:6px; padding:9px 11px 11px; max-width:520px; border-radius:18px; }
+  .brand-latin{ font-size:9px; margin-top:2px; }
+  .journey{ display:none; }
   .pair{ gap:7px; }
   .pcard{ padding:8px 10px; border-radius:12px; }
   .toggles{ margin-top:7px; gap:6px; }
@@ -566,6 +579,28 @@ body{
   .skin-card .tagline{font-size:9px}
   .shop-foot .btn{min-width:140px;padding-top:8px;padding-bottom:8px}
 }
+
+/* ═══════════════ 3rd & 4th player on the title screen ═══════════════ */
+.pair{flex-wrap:wrap}
+.pcard.g2{--acc:#c9a4ff}
+.pcard.b2{--acc:#ffd479}
+.pcard.g2 .dot{background:#c9a4ff;box-shadow:0 0 10px rgba(201,164,255,.9)}
+.pcard.b2 .dot{background:#ffd479;box-shadow:0 0 10px rgba(255,212,121,.9)}
+.pcard.g2,.pcard.b2{display:none}
+.pair.four .pcard.g2,.pair.four .pcard.b2{display:flex}
+.addfour{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;
+  margin:6px 0 2px;padding:8px 12px;border-radius:13px;cursor:pointer;font-family:inherit;
+  font-size:12.5px;color:#c9d6ff;background:rgba(201,164,255,.09);
+  border:1px dashed rgba(201,164,255,.42);transition:.2s}
+.addfour:hover{background:rgba(201,164,255,.16)}
+.addfour b{font-size:14px;color:#c9a4ff}
+.pair.four + .addfour{background:rgba(255,255,255,.04);color:#9aa8c4;border-style:solid;border-color:rgba(255,255,255,.12)}
+@media (max-height:520px){
+  .addfour{padding:5px 10px;font-size:11px;margin:2px 0}
+  .pair.four .pcard{flex:1 1 44%}
+}
+
+.mp-hint{font-size:11.5px;line-height:1.7;color:#93a2c0;text-align:center;margin:8px 0 0;opacity:.9}
 </style>
 </head>
 <body>
@@ -618,7 +653,7 @@ body{
       <button class="mode" data-mode="two" id="modeTwo"><i>📶</i><b id="lblModeTwo">دو گوشی</b></button>
     </div>
 
-    <div class="pair">
+    <div class="pair" id="pairRow">
       <label class="pcard girl">
         <span class="dot"></span>
         <span class="pl">دختر</span>
@@ -629,7 +664,18 @@ body{
         <span class="pl">پسر</span>
         <input id="nameB" maxlength="10" placeholder="اسم" autocomplete="off" spellcheck="false">
       </label>
+      <label class="pcard girl g2" data-slot="2">
+        <span class="dot"></span>
+        <span class="pl">دختر ۲</span>
+        <input id="nameG2" maxlength="10" placeholder="اسم" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="pcard boy b2" data-slot="3">
+        <span class="dot"></span>
+        <span class="pl">پسر ۲</span>
+        <input id="nameB2" maxlength="10" placeholder="اسم" autocomplete="off" spellcheck="false">
+      </label>
     </div>
+    <button class="addfour" id="btnAddP"><b>＋</b><span id="lblAddP">نفر سوم و چهارم</span></button>
 
     <div class="toggles">
       <button class="tg on" data-t="sound"><i>♪</i><b id="tgSound">صدا</b></button>
@@ -721,7 +767,7 @@ body{
 <!-- ═══════════ TWO PHONES ═══════════ -->
 <div class="modal" id="modalMP"><div class="modal-box mp">
   <div class="modal-ico">📶</div>
-  <h3 id="mpTitle">دو گوشی، یک بازی</h3>
+  <h3 id="mpTitle">دو، سه یا چهار گوشی</h3>
   <div class="mp-stage" id="mpStage0">
     <button class="btn primary" id="btnHost"><span id="lblHost">ساخت اتاق</span></button>
     <div class="mp-sep"><i></i><span id="lblOr">یا</span><i></i></div>
@@ -730,6 +776,7 @@ body{
       <button class="btn gold" id="btnJoin"><span id="lblJoin">وصل شو</span></button>
     </div>
     <p class="mp-msg" id="mpMsg"></p>
+    <p class="mp-hint" id="mpHint"></p>
     <p class="mp-diag" id="mpDiag"></p>
   </div>
 
@@ -962,8 +1009,11 @@ function buildLevel(cfg) {
   L.decor = W.decor;
   L.gems = W.gems;
 
-  // spawn: far left, on the ground
-  L.spawn = { g: [70, 560], b: [150, 560] };
+  // spawn: far left, on the ground — a row of four, one per character
+  L.spawn = {
+    0: [95, 560], 1: [155, 560], 2: [215, 560], 3: [275, 560],
+    g: [95, 560], b: [155, 560], g2: [215, 560], b2: [275, 560],
+  };
 
   // exit: the right edge of the final segment, unless the level ends with a climb
   const last = segs[segs.length - 1];
@@ -1114,6 +1164,9 @@ const LEVELS = [
     mpRejoin: 'داخل بازی برگرد', mpInGame: 'همبازی در حال بازی است',
     mpModeHost: 'میزبان', mpModeGuest: 'مهمان',
     mpErrorNet: 'اتصال اینترنت برقرار نشد',
+    mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
+    kindName: { girl: 'دختر', boy: 'پسر', girl2: 'دختر ۲', boy2: 'پسر ۲' },
+    fourOn: 'نفر سوم و چهارم', fourOff: 'فقط دو نفر',
     shopBtn: 'کمد لباس', shopTitle: 'کمد لباس', shopSub: 'الماس‌هایی که جمع کردی را خرج کن و ظاهر دختر و پسر را عوض کن.',
     shopBack: 'برگرد', boughtMsg: 'خریده شد ✓', poorMsg: 'الماس کافی نداری — مرحله‌ها را بازی کن.',
     mpNetHint: 'اگر این پیام ماند: یک بار صفحه را ببند و باز کن. اگر باز هم نشد، از فیلترشکن استفاده کن یا وای‌فای/دیتا را عوض کن.',
@@ -1172,6 +1225,9 @@ const LEVELS = [
     mpRejoin: 'Back into game', mpInGame: 'Partner is playing',
     mpModeHost: 'Host', mpModeGuest: 'Guest',
     mpErrorNet: 'Could not reach the internet',
+    mpFour: 'Up to 4 phones can join this room — each one gets its own character.',
+    kindName: { girl: 'girl', boy: 'boy', girl2: 'girl 2', boy2: 'boy 2' },
+    fourOn: 'Add a 3rd & 4th player', fourOff: 'Just two players',
     shopBtn: 'Wardrobe', shopTitle: 'Wardrobe', shopSub: 'Spend the diamonds you collect on new looks for the girl and the boy.',
     shopBack: 'Back', boughtMsg: 'Unlocked ✓', poorMsg: 'Not enough diamonds — go play a level.',
     mpNetHint: 'If this stays: close and reopen the page. Still nothing? Try a VPN or another network.',
@@ -1248,6 +1304,10 @@ const Net = {
   lastSync: 0,
   onPeer: null,
   onLog: null,
+  remotes: {},
+  guests: {},
+  myKind: null,
+  hostRoster: null,
   lastPeerMsg: 0,         // last time anything arrived from the partner
   wd: 0,                  // presence watchdog
 
@@ -1425,7 +1485,7 @@ const haptic = (kind) => {
 const KEY = 'toln.v1';
 const S = {
   lang: 'fa',
-  names: ['', ''],
+  names: ['', '', '', ''],
   opts: { sound: true, haptics: true },
   unlocked: 0,            // highest unlocked level index
   stars: new Array(12).fill(0),
@@ -1439,7 +1499,7 @@ function loadS() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (raw.lang) S.lang = raw.lang;
-    if (Array.isArray(raw.names)) S.names = raw.names;
+    if (Array.isArray(raw.names)) S.names = ['', '', '', ''].map((v, i) => raw.names[i] || '');
     if (raw.opts) S.opts = Object.assign(S.opts, raw.opts);
     if (typeof raw.unlocked === 'number') S.unlocked = clamp(raw.unlocked, 0, 11);
     if (Array.isArray(raw.stars)) S.stars = raw.stars.concat(new Array(12).fill(0)).slice(0, 12);
@@ -1488,7 +1548,10 @@ const SKINS = [
 ];
 const skinById = (id) => SKINS.find(s => s.id === id) || SKINS[0];
 /* palette for a character kind ('girl' | 'boy') */
-const skinOf = (kind) => skinById(S.skins[kind] || 'dawn')[kind === 'girl' ? 'g' : 'b'];
+const skinOf = (kind) => {
+  const slot = SKIN_KEY[kind] || (isGirlKind(kind) ? 'girl' : 'boy');
+  return skinById(S.skins[slot] || 'dawn')[slot === 'girl' ? 'g' : 'b'];
+};
 
 /* every outfit is bought with the diamond bank; the first is free */
 function buySkin(id) {
@@ -1641,16 +1704,20 @@ function applyCamera() {
   view.visW = visW; view.visH = visH;
 }
 function updateCamera(dt) {
-  const A = game.players.girl, B = game.players.boy;
-  if (!A || !B) { applyCamera(); return; }
+  const ps = plist();
+  if (!ps.length) { applyCamera(); return; }
   const visW = view.W / view.s;
-  let tx = (A.x + B.x) / 2 + (A.vx + B.vx) * 0.10;
-  // never let either player leave the safe band (18% margins)
-  const m = visW * 0.18;
-  tx = Math.max(tx, Math.max(A.x, B.x) - (visW / 2 - m));
-  tx = Math.min(tx, Math.min(A.x, B.x) + (visW / 2 - m));
-  // lift the view a little when someone climbs
-  const ty = (A.y + B.y) / 2 - 30;
+  let sumX = 0, sumY = 0, sumV = 0, minX = 1e9, maxX = -1e9;
+  for (const p of ps) {
+    sumX += p.x; sumY += p.y; sumV += p.vx;
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+  }
+  let tx = sumX / ps.length + (sumV / ps.length) * 0.10;
+  const m = visW * (ps.length > 2 ? 0.13 : 0.18);
+  tx = Math.max(tx, maxX - (visW / 2 - m));
+  tx = Math.min(tx, minX + (visW / 2 - m));
+  const ty = sumY / ps.length - 30;
   const k = Math.min(1, dt * 6.2);
   view.camX = lerp(view.camX, tx, k);
   view.camY = lerp(view.camY, ty, Math.min(1, dt * 3.4));
@@ -1663,20 +1730,39 @@ function updateCamera(dt) {
 const IP = {
   girl: { active: false, id: null, x: 0, activeRaw: false },
   boy:  { active: false, id: null, x: 0, activeRaw: false },
+  girl2: { active: false, id: null, x: 0, activeRaw: false },
+  boy2:  { active: false, id: null, x: 0, activeRaw: false },
 };
-function whoFromScreen(sx) {
-  if (Net.mode === 'host') return 'girl';
-  if (Net.mode === 'guest') return 'boy';
-  return sx < view.W / 2 ? 'girl' : 'boy';
+/* which character does this touch own?
+   one phone + two players  → left half / right half (as before)   → touch
+   one phone + three/four   → nearest character to the finger     → touch
+   two phones               → my own character only               → touch */
+function touchedCharacter(sx, sy) {
+  const mine = myKind();
+  if (Net.mode !== 'one') return game.players[mine] ? mine : null;
+  const ps = plist();
+  if (ps.length <= 2) {
+    const k = sx < view.W / 2 ? 'girl' : 'boy';
+    return game.players[k] ? k : null;
+  }
+  const w = toWorld(sx, sy == null ? view.H * 0.6 : sy);
+  let best = null, bd = 1e9;
+  for (const p of ps) {
+    const d = Math.hypot((p.x - w.x) * 0.8, (p.y - w.y) * 1.1);
+    if (d < bd) { bd = d; best = p.kind; }
+  }
+  return bd < 420 ? best : null;
 }
 const REMOTE = { active: false, x: 0, prevJump: false };
+const REMOTES = {};   // kind → { x, active } for the extra online players
 const isAuthority = () => Net.mode !== 'guest';
-const myKind = () => (Net.mode === 'guest' ? 'boy' : 'girl');
+const myKind = () => (Net.mode === 'guest' ? (Net.myKind || 'boy') : (Net.myKind || 'girl'));
 const otherKind = () => (Net.mode === 'guest' ? 'girl' : 'boy');
 
 function pointerDown(e) {
   if (game.state !== 'play' || game.paused) return;
-  const who = whoFromScreen(e.clientX);
+  const who = touchedCharacter(e.clientX, e.clientY);
+  if (!who) return;
   const ip = IP[who];
   if (ip.id !== null && ip.id !== e.pointerId) return;
   ip.id = e.pointerId; ip.active = true;
@@ -1687,14 +1773,15 @@ function pointerDown(e) {
   e.preventDefault();
 }
 function pointerMove(e) {
-  const key = IP.girl.id === e.pointerId ? 'girl' : IP.boy.id === e.pointerId ? 'boy' : null;
+  let key = null;
+  for (const k of KINDS) if (IP[k] && IP[k].id === e.pointerId) key = k;
   if (!key) return;
   const w = toWorld(e.clientX, e.clientY);
   IP[key].x = w.x;
   e.preventDefault();
 }
 function pointerUp(e) {
-  ['girl', 'boy'].forEach(k => {
+  KINDS.forEach(k => {
     if (IP[k].id === e.pointerId) { IP[k].id = null; IP[k].active = false; }
   });
 }
@@ -1703,7 +1790,7 @@ cv.addEventListener('pointermove', pointerMove, { passive: false });
 cv.addEventListener('pointerup', pointerUp);
 cv.addEventListener('pointercancel', pointerUp);
 cv.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('blur', () => { IP.girl.active = false; IP.boy.active = false; });
+window.addEventListener('blur', () => { KINDS.forEach(k => { if (IP[k]) { IP[k].active = false; IP[k].id = null; } }); });
 
 /* keyboard fallback for desktop testing: A/D + W for girl, ←/→ + ↑ for boy */
 const KEYS = {};
@@ -1724,12 +1811,13 @@ addEventListener('keyup', e => { KEYS[e.key.toLowerCase()] = false; });
    ============================================================ */
 const PH = {
   gravity: 2450,
-  moveSpeed: 420,
-  accel: 4200,
-  airAccel: 2400,
-  friction: 3600,
-  airDrag: 700,
-  jumpV: 830,
+  moveSpeed: 400,
+  accel: 2500,          // was 4200 — the old value snapped between directions
+  airAccel: 1650,
+  friction: 3000,
+  airDrag: 900,
+  turnBoost: 1.9,       // extra grip when reversing, kills the "slide" feel
+  jumpV: 800,
   coyote: 0.09,
   buffer: 0.12,
   maxFall: 1500,
@@ -1752,11 +1840,64 @@ function makePlayer(kind, x, y) {
   };
 }
 
+/* ============================================================
+   PLAYERS  —  the game used to be hard-wired to a girl and a boy.
+   Now up to four characters share the world (kind g / b / g2 / b2).
+   `game.players` still keeps .girl / .boy for older code paths.
+   ============================================================ */
+const KINDS = ['girl', 'boy', 'girl2', 'boy2'];
+const KIND_SLOT = { girl: 0, boy: 1, girl2: 2, boy2: 3 };
+const isGirlKind = (k) => k === 'girl' || k === 'girl2';
+const isG2 = (k) => k === 'girl2' || k === 'boy2';
+const SKIN_KEY = { girl: 'girl', boy: 'boy', girl2: 'girl', boy2: 'boy' };
+const KCOL = { girl: '#8ef4ff', boy: '#ff9ad2', girl2: '#c9a4ff', boy2: '#ffd479' };
+function plist() {
+  const out = [];
+  for (const k of KINDS) { const p = game.players[k]; if (p) out.push(p); }
+  return out;
+}
+function activeCount() {
+  let n = 0;
+  for (const k of KINDS) if (game.players[k]) n++;
+  return n;
+}
+function primaryPair() {
+  const ps = plist();
+  if (ps.length < 2) return ps.length === 1 ? [ps[0], ps[0]] : [null, null];
+  return [ps[0], ps[1]];
+}
+function nearestTo(p) {
+  let best = null, bd = 1e9;
+  for (const q of plist()) {
+    if (q === p) continue;
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+/* every pair of characters, so the lasso threads hold them together */
+function pairs() {
+  const ps = plist();
+  const out = [];
+  for (let i = 0; i < ps.length; i++)
+    for (let j = i + 1; j < ps.length; j++) out.push([ps[i], ps[j]]);
+  return out;
+}
+function spawnAt(slot, i) {
+  const sp = game.level && game.level.spawn;
+  if (!sp) return [120, 520];
+  const arr = Array.isArray(sp) ? (sp[slot] || sp[sp.length - 1]) : sp;
+  if (!arr) return [120, 520];
+  return [arr[0] + (arr[1] ? 0 : 0), arr[1]];
+}
+
 const game = {
   state: 'idle',        // idle | countdown | play | win | fail
   paused: false,
   level: null, li: 0,
-  players: { girl: null, boy: null },
+  players: { girl: null, boy: null, girl2: null, boy2: null },
+  roster: ['girl', 'boy'],        // which characters are in this run
+  fourUp: false,                  // 3rd + 4th character enabled on this device
   solids: [],
   movers: [],
   lava: [],
@@ -1802,9 +1943,19 @@ function loadLevel(i) {
     period: o.period || 3, ph: o.ph || 0, r: o.r || 22, x: o.x, y: o.y, idx,
   }));
   game.exit = { x: L.exit[0], y: L.exit[1], open: false, t: 0 };
-  game.checkpoint = { g: [L.spawn.g[0], L.spawn.g[1] - HH], b: [L.spawn.b[0], L.spawn.b[1] - HH] };
-  game.players.girl = makePlayer('girl', L.spawn.g[0], L.spawn.g[1] - HH);
-  game.players.boy = makePlayer('boy', L.spawn.b[0], L.spawn.b[1] - HH);
+  const sp = L.spawn;
+  game.checkpoint = {};
+  KINDS.forEach((k, i) => {
+    const s = sp[KIND_SLOT[k]] || sp[0];
+    game.checkpoint[k] = [s[0], s[1] - HH];
+  });
+  KINDS.forEach((k) => {
+    const on = (game.roster || ['girl', 'boy']).includes(k);
+    if (!on) { game.players[k] = null; return; }
+    const s = sp[KIND_SLOT[k]] || sp[0];
+    game.players[k] = makePlayer(k, s[0], s[1] - HH);
+    IP[k].active = false; IP[k].id = null;
+  });
   game.lives = 3; game.livesLost = 0; game.time = 0;
   game.particles.length = 0; game.sparks.length = 0;
   game.shake = 0; game.flash = 0; game.threadStrain = 0;
@@ -1843,7 +1994,7 @@ function moveAxis(p, dx, dy, solids) {
 
 function requestJump(p) {
   p.buffer = PH.buffer;
-  if (Net.mode !== 'one' && Net.peer && p.kind === myKind()) Net.send({ t: 'jump' });
+  if (Net.mode !== 'one' && Net.peer && p.kind === myKind()) Net.send({ t: 'jump', k: myKind() });
 }
 function doJump(p, air = false) {
   p.vy = -PH.jumpV * (air ? 0.86 : 1);
@@ -1897,11 +2048,9 @@ function update(dt) {
   }
 
   const solids = solidsFor();
-  const A = game.players.girl, B = game.players.boy;
 
   // ---- carry riders on movers
-  for (const p of [A, B]) {
-    if (!p) continue;
+  for (const p of plist()) {
     if (p.onMover) {
       const m = p.onMover;
       p.x += m.dx; p.y += m.dy;
@@ -1926,88 +2075,100 @@ function update(dt) {
     }
   }
 
-  // ---- remote partner input (two-phone mode)
-  if (Net.mode !== 'one' && game.players[myKind()]) {
-    IP[myKind()].active = IP[myKind()].active;
-    if (REMOTE.active) {
-      const op = game.players[otherKind()];
-      if (op) {
-        IP[otherKind()].active = true;
-        IP[otherKind()].id = 'remote';
-        IP[otherKind()].x = REMOTE.x;
-        if (REMOTE.prevJump) { REMOTE.prevJump = false; requestJump(op); }
+  // ---- remote players (two-phone mode, 2 to 4 phones)
+  if (Net.mode !== 'one') {
+    const rem = Net.remotes || {};
+    for (const k of KINDS) {
+      const r = rem[k];
+      const pp = game.players[k];
+      if (!pp || k === myKind()) continue;
+      if (r && r.active != null) {
+        IP[k].active = true;
+        IP[k].id = 'remote';
+        IP[k].x = r.x;
+        if (r.jump) { r.jump = false; requestJump(pp); }
+      } else if (IP[k].id === 'remote') {
+        IP[k].active = false; IP[k].id = null;
       }
-    } else {
-      if (IP[otherKind()].id === 'remote') { IP[otherKind()].active = false; IP[otherKind()].id = null; }
     }
-    // send our state to the partner
+    // send my own character's input to everyone else
     const me = game.players[myKind()];
     if (me && Net.peer && performance.now() - Net.lastSent > 45) {
       Net.lastSent = performance.now();
-      Net.send({ t: 'in', x: Math.round(me.x), a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x) });
+      Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x) });
     }
-    // the host also broadcasts the authoritative world state
+    // the host owns the world: broadcast every character + world state
     if (Net.mode === 'host' && Net.peer && performance.now() - Net.lastSync > 110) {
       Net.lastSync = performance.now();
-      const A2 = game.players.girl, B3 = game.players.boy;
-      if (A2 && B3) Net.send({
-        t: 'sync', tm: +game.time.toFixed(2),
-        ga: [Math.round(A2.x), Math.round(A2.y), Math.round(B3.x), Math.round(B3.y)],
+      const ga = {};
+      for (const p of plist()) ga[p.kind] = [Math.round(p.x), Math.round(p.y)];
+      Net.send({
+        t: 'sync', tm: +game.time.toFixed(2), ga,
         lv: game.lives, gs: game.gems.map(g => g.got ? 1 : 0), op: game.exit.open ? 1 : 0,
       });
     }
   }
 
-  // ---- input → intent
-  for (const p of [A, B]) {
-    if (!p) continue;
-    const ip = IP[p.kind];
-    const kk = p.kind === 'girl' ? { l: 'a', r: 'd' } : { l: 'arrowleft', r: 'arrowright' };
+  // ---- input → intent (dead-zone + smoothing so taps don't stutter)
+  for (const p of plist()) {
+    const ip = IP[p.kind] || { active: false, x: 0 };
+    const kk = (p.kind === 'girl' || p.kind === 'girl2')
+      ? { l: 'a', r: 'd' } : { l: 'arrowleft', r: 'arrowright' };
     let dir = 0;
     if (ip.active) {
       const d = ip.x - p.x;
-      if (d > 12) dir = 1; else if (d < -12) dir = -1;
+      if (d > 14) dir = 1; else if (d < -14) dir = -1;
     }
     if (KEYS[kk.l]) dir = -1;
     if (KEYS[kk.r]) dir = 1;
+    // intent is immediate; the *feel* is smoothed by the accelerator below
+    // (a reversing turn gets extra grip instead of an instant snap)
+    p.dirWant = dir;
+    const cur = p.dir || 0;
     p.dir = dir;
+    p.turning = cur !== 0 && dir !== 0 && Math.sign(cur) !== dir;
   }
 
-  // ---- thread forces
-  if (A && B) {
-    const dx = B.x - A.x, dy = B.y - A.y;
-    const dist = Math.hypot(dx, dy) || 0.001;
-    const ux = dx / dist, uy = dy / dist;
-    const strain = clamp((dist - PH.threadRest) / (PH.threadMax - PH.threadRest), 0, 1);
-    game.threadStrain = lerp(game.threadStrain, strain, 0.2);
-    if (dist > PH.threadRest) {
-      const over = dist - PH.threadRest;
-      const a = Math.min(PH.threadK * over, 2600);   // px/s² of pull (capped)
-      A.vx += ux * a * dt; A.vy += uy * a * 0.9 * dt;
-      B.vx -= ux * a * dt; B.vy -= uy * a * 0.9 * dt;
-      // damp the separating velocity so the thread tugs instead of slingshots
-      const relV = (B.vx - A.vx) * ux + (B.vy - A.vy) * uy;
-      if (relV > 0) {
-        const dmp = Math.min(relV, relV * 5 * dt) * 0.5;
-        A.vx += ux * dmp; A.vy += uy * dmp;
-        B.vx -= ux * dmp; B.vy -= uy * dmp;
+  // ---- lasso threads: every character is linked to the others
+  {
+    const prs = pairs();
+    let maxStrain = 0;
+    for (const [P, Q] of prs) {
+      const dx = Q.x - P.x, dy = Q.y - P.y;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      const ux = dx / dist, uy = dy / dist;
+      const long = isG2(P.kind) || isG2(Q.kind);
+      const rest = PH.threadRest * (long ? 1.25 : 1);
+      const maxD = PH.threadMax * (long ? 1.3 : 1);
+      const strain = clamp((dist - rest) / (maxD - rest), 0, 1);
+      maxStrain = Math.max(maxStrain, strain);
+      if (dist > rest) {
+        const over = dist - rest;
+        const a = Math.min(PH.threadK * over, 2600);
+        P.vx += ux * a * dt; P.vy += uy * a * 0.9 * dt;
+        Q.vx -= ux * a * dt; Q.vy -= uy * a * 0.9 * dt;
+        const relV = (Q.vx - P.vx) * ux + (Q.vy - P.vy) * uy;
+        if (relV > 0) {
+          const dmp = Math.min(relV, relV * 5 * dt) * 0.5;
+          P.vx += ux * dmp; P.vy += uy * dmp;
+          Q.vx -= ux * dmp; Q.vy -= uy * dmp;
+        }
+      }
+      if (dist > maxD) {
+        const push = (dist - maxD) * Math.min(1, 7 * dt) * 0.5;
+        P.x += ux * push; P.y += uy * push;
+        Q.x -= ux * push; Q.y -= uy * push;
       }
     }
-    // hard limit resolves smoothly over ~0.25s
-    if (dist > PH.threadMax) {
-      const push = (dist - PH.threadMax) * Math.min(1, 7 * dt) * 0.5;
-      A.x += ux * push; A.y += uy * push;
-      B.x -= ux * push; B.y -= uy * push;
-    }
-    // periodic twang when very tense
-    if (strain > 0.82 && Math.random() < 0.06) Snd.play('twang');
+    game.threadStrain = lerp(game.threadStrain, maxStrain, 0.2);
+    if (maxStrain > 0.82 && Math.random() < 0.05) Snd.play('twang');
   }
 
   // ---- integrate players
-  for (const p of [A, B]) {
-    if (!p) continue;
+  for (const p of plist()) {
     const dir = p.dir || 0;
-    const accel = p.grounded ? PH.accel : PH.airAccel;
+    const accel = (p.grounded ? PH.accel : PH.airAccel) * (p.turning ? PH.turnBoost : 1);
+    if (p.turning && p.grounded) p.vx *= 0.55;      // plant the feet, kill the icy slide
     if (dir !== 0) {
       p.vx += dir * accel * dt;
       p.face = dir;
@@ -2056,8 +2217,8 @@ function update(dt) {
   }
 
   // ---- hazards (host / one-phone only)
-  if (isAuthority()) for (const p of [A, B]) {
-    if (!p || p.inv > 0) continue;
+  if (isAuthority()) for (const p of plist()) {
+    if (p.inv > 0) continue;
     for (const s of game.solids) {
       if (s.k !== 'bramble') continue;
       const feet = p.y + HH;
@@ -2088,8 +2249,7 @@ function update(dt) {
   // ---- gems (host / one-phone only)
   if (isAuthority()) for (const g of game.gems) {
     if (g.got) { g.pop = Math.min(1, g.pop + dt * 4); continue; }
-    for (const p of [A, B]) {
-      if (!p) continue;
+    for (const p of plist()) {
       if (Math.hypot(p.x - g.x, p.y - g.y) < R + 20) {
         g.got = true; g.pop = 0;
         const got = game.gems.filter(x => x.got).length;
@@ -2107,8 +2267,7 @@ function update(dt) {
   if (isAuthority() && !game.exit.open) openGate(true);
   if (game.exit.open) {
     game.exit.t += dt;
-    for (const p of [A, B]) {
-      if (!p) continue;
+    for (const p of plist()) {
       if (Math.hypot(p.x - game.exit.x, p.y - game.exit.y + 8) < 40) { win(); break; }
     }
   }
@@ -2181,8 +2340,8 @@ function damage(p, kind = 'thorn') {
     life: rnd(0.4, 0.9), t: 0, g: 320,
     c: Math.random() < 0.5 ? '#ff7ed1' : '#ffd0e8', s: rnd(2, 4),
   });
-  // the thread reels you back to your partner (or to a safe spawn)
-  const other = game.players[p.kind === 'girl' ? 'boy' : 'girl'];
+  // the thread reels you back to your nearest partner (or to a safe spawn)
+  const other = nearestTo(p);
   const safeSpot = (x, y) => {
     if (x < 30 || x > lvlW() - 30) return false;
     for (const L2 of game.lava) {
@@ -2199,11 +2358,11 @@ function damage(p, kind = 'thorn') {
     return true;
   };
   if (other) {
-    const side = p.kind === 'girl' ? -1 : 1;
+    const side = isGirlKind(p.kind) ? -1 : 1;
     let rx = other.x + side * 42, ry = other.y - 6;
     if (!safeSpot(rx, ry)) {
-      const ck = game.checkpoint && game.checkpoint[p.kind === 'girl' ? 'g' : 'b'];
-      const sp = game.level.spawn[p.kind === 'girl' ? 'g' : 'b'];
+      const ck = game.checkpoint && game.checkpoint[p.kind];
+      const sp = game.level.spawn[KIND_SLOT[p.kind]] || game.level.spawn[0];
       const use = ck && safeSpot(ck[0], ck[1]) ? ck : [sp[0], sp[1] - HH];
       rx = use[0]; ry = use[1];
     }
@@ -2836,7 +2995,7 @@ function drawOrb(g, o, t) {
 
 /* ---------- characters ---------- */
 function drawChar(g, p, t, skOverride) {
-  const isGirl = p.kind === 'girl';
+  const isGirl = isGirlKind(p.kind);
   const sk = skOverride || skinOf(p.kind);
   const speed = Math.abs(p.vx);
   const run = clamp(speed / PH.moveSpeed, 0, 1);
@@ -3050,13 +3209,15 @@ function drawChar(g, p, t, skOverride) {
 
   g.restore();
 
-  if (S.names[isGirl ? 0 : 1]) {
+  const slot = KIND_SLOT[p.kind] ?? (isGirl ? 0 : 1);
+  const nm = S.names[slot] || S.names[isGirl ? 0 : 1];
+  if (nm) {
     g.save();
-    g.globalAlpha = 0.55;
+    g.globalAlpha = 0.58;
     g.font = '600 11px Vazirmatn, system-ui, sans-serif';
     g.textAlign = 'center';
-    g.fillStyle = isGirl ? '#bff7ff' : '#ffcbe6';
-    g.fillText(S.names[isGirl ? 0 : 1], p.x, p.y - 6);
+    g.fillStyle = KCOL[p.kind] || (isGirl ? '#bff7ff' : '#ffcbe6');
+    g.fillText(nm, p.x, p.y - 6);
     g.restore();
   }
 }
@@ -3136,12 +3297,11 @@ function render() {
 
   drawWorld(g);
 
-  // thread behind players
-  drawThread(g, game.players.girl, game.players.boy, t);
+  // lasso threads behind the characters
+  for (const [P, Q] of pairs()) drawThread(g, P, Q, t);
 
-  // players
-  if (game.players.girl) drawChar(g, game.players.girl, t);
-  if (game.players.boy) drawChar(g, game.players.boy, t);
+  // characters
+  for (const p of plist()) drawChar(g, p, t);
 
   // sparks / particles
   for (const s of game.sparks) {
@@ -3195,10 +3355,35 @@ function handler(m) {
         const was = Net.peer;
         Net.peer = true;
         Net.lastPeerMsg = performance.now();
-        if (!was) { Net.send({ t: 'helloAck' }); if (Net.onPeer) Net.onPeer(true); }
-        else if (Net.onPeer) Net.onPeer(true);
+        if (Net.mode === 'host') {
+          Net.guests = Net.guests || {};
+          if (!Net.guests[m.from]) {
+            // first free character for this phone
+            const taken = ['girl'].concat(Object.values(Net.guests));
+            const free = KINDS.find((k) => !taken.includes(k)) || null;
+            if (!free) { Net.send({ t: 'full', to: m.from }); return; }
+            Net.guests[m.from] = free;
+            if (game.roster.indexOf(free) < 0) game.roster.push(free);
+            Net.send({ t: 'assign', to: m.from, k: free, roster: game.roster });
+            Net.send({ t: 'present', roster: game.roster });
+          }
+        }
+        if (!was) Net.send({ t: 'helloAck' });
+        if (Net.onPeer) Net.onPeer(true);
       }
       break;
+    case 'assign': {
+      if (m.to && m.to !== Net.sid) return;
+      if (m.k) { Net.myKind = m.k; }
+      if (Array.isArray(m.roster)) { Net.hostRoster = m.roster.slice(0, 4); game.roster = m.roster.slice(0, 4); }
+      toast((S.lang === 'fa' ? 'شما هستید: ' : 'You are: ') + (T().kindName && T().kindName[m.k] ? T().kindName[m.k] : m.k));
+      break;
+    }
+    case 'full': {
+      if (m.to && m.to !== Net.sid) return;
+      toast(S.lang === 'fa' ? 'این اتاق پر است (۴ نفر)' : 'This room is full (4)');
+      break;
+    }
     case 'helloAck': {
       const was = Net.peer;
       Net.peer = true;
@@ -3208,18 +3393,20 @@ function handler(m) {
     }
     case 'sync': {
       if (Net.mode !== 'guest') return;
-      const ga = m.ga, B2 = game.players;
-      if (!B2.girl || !B2.boy) return;
       // host clock is the master clock (keeps movers / orbs / enemies in phase)
       if (typeof m.tm === 'number' && Math.abs(m.tm - game.time) > 0.12) game.time = m.tm;
+      const ga = m.ga;
       const put = (p, x, y) => {
-        if (!p) return;
+        if (!p || x === undefined) return;
         if (Math.hypot(p.x - x, p.y - y) > 120) { p.x = x; p.y = y; p.vx = 0; p.vy = 0; }
         else { p.x = lerp(p.x, x, 0.5); p.y = lerp(p.y, y, 0.5); }
       };
-      const mine = myKind(), other = otherKind();
-      put(B2[other], ga[0], ga[1]);
-      put(B2[mine], ga[2], ga[3]);
+      if (Array.isArray(ga)) {                       // old 2-player payload
+        put(game.players.boy, ga[0], ga[1]);
+        put(game.players.girl, ga[2], ga[3]);
+      } else if (ga && typeof ga === 'object') {
+        for (const k of KINDS) if (ga[k]) put(game.players[k], ga[k][0], ga[k][1]);
+      }
       if (typeof m.lv === 'number') game.lives = m.lv;
       if (Array.isArray(m.gs)) game.gems.forEach((gm, i) => { if (m.gs[i] && !gm.got) { gm.got = true; gm.pop = 0; } });
       if (m.op) game.exit.open = true;
@@ -3228,18 +3415,39 @@ function handler(m) {
     case 'win':
       if (Net.mode === 'guest' && game.state === 'play') win();
       break;
-    case 'in':
+    case 'in': {
       if (Net.mode === 'one') return;
-      REMOTE.active = !!m.a;
-      REMOTE.x = m.tx;
+      const k = m.k || 'boy';
+      Net.remotes = Net.remotes || {};
+      Net.remotes[k] = { active: !!m.a, x: m.tx };
       if (m.x !== undefined) {
-        const op = game.players[otherKind()];
+        const op = game.players[k];
         if (op && Math.abs(op.x - m.x) > 140 && game.state === 'play') { op.x = m.x; op.vx = 0; }
       }
       break;
-    case 'jump':
-      REMOTE.prevJump = true;
+    }
+    case 'jump': {
+      const k = m.k || 'boy';
+      Net.remotes = Net.remotes || {};
+      (Net.remotes[k] = Net.remotes[k] || { active: false, x: 0 }).jump = true;
       break;
+    }
+    case 'present': {                     // announce which characters are playing
+      if (Array.isArray(m.roster) && m.roster.length) {
+        Net.hostRoster = m.roster.slice(0, 4);
+        game.roster = m.roster.slice(0, 4);
+        for (const kk of KINDS) {
+          if (!game.roster.includes(kk)) { game.players[kk] = null; }
+        }
+        for (const kk of game.roster) {
+          if (!game.players[kk]) {
+            const s2 = (game.level && game.level.spawn[KIND_SLOT[kk]]) || [120, 520];
+            game.players[kk] = makePlayer(kk, s2[0], s2[1] - HH);
+          }
+        }
+      }
+      break;
+    }
     case 'lvl':
       if (Net.mode === 'guest' && m.i !== game.li) { startLevel(m.i); }
       break;
@@ -3404,6 +3612,7 @@ function openMP() {
   $('#mpWaitBody').textContent = t.mpWaitBody;
   $('#mpMsg').textContent = '';
   $('#mpMsg').classList.remove('err');
+  const mh = $('#mpHint'); if (mh) mh.textContent = t.mpFour || '';
   $('#mpWaitMsg').textContent = '';
   $('#mpCode').textContent = '····';
   $('#btnHostStart').classList.add('hidden');
@@ -3654,6 +3863,12 @@ function paintTitle() {
   $('.pcard.boy .pl').textContent = t.boy;
   $('#nameG').placeholder = t.namePh;
   $('#nameB').placeholder = t.namePh;
+  const n2 = $('#nameG2'), n3 = $('#nameB2');
+  if (n2) n2.placeholder = t.namePh;
+  if (n3) n3.placeholder = t.namePh;
+  const ladd = $('#lblAddP');
+  if (ladd) ladd.textContent = S.four ? (t.fourOff || 'فقط دو نفر') : (t.fourOn || 'نفر سوم و چهارم');
+  const pr = $('#pairRow'); if (pr) pr.classList.toggle('four', !!S.four);
   $('#tgSound').textContent = t.sound;
   $('#tgHap').textContent = t.haptics;
   $('#btnLang b').textContent = S.lang === 'fa' ? 'EN' : 'فا';
@@ -3678,6 +3893,9 @@ function paintTitle() {
   }
   $('#nameG').value = S.names[0] || '';
   $('#nameB').value = S.names[1] || '';
+  const g2i = $('#nameG2'), b2i = $('#nameB2');
+  if (g2i) g2i.value = S.names[2] || '';
+  if (b2i) b2i.value = S.names[3] || '';
   document.querySelectorAll('.tg[data-t]').forEach(b => b.classList.toggle('on', !!S.opts[b.dataset.t]));
   paintHow();
   paintModeUI();
@@ -3817,7 +4035,13 @@ let cdTimers = [];
 function startLevel(i) {
   Snd.init();
   clearToasts();
+  // who is playing on this device? (two characters, or four)
+  game.roster = S.four ? ['girl', 'boy', 'girl2', 'boy2'] : ['girl', 'boy'];
+  if (Net.mode === 'guest' && Net.hostRoster && Net.hostRoster.length) {
+    game.roster = Net.hostRoster.slice();
+  }
   loadLevel(i);
+  if (Net.mode === 'host' && Net.peer) Net.send({ t: 'present', roster: game.roster });
   S.current = i; saveS();
   hudGems = -1; hudLives = -1;
   const L = LEVELS[i];
@@ -3936,6 +4160,14 @@ function resumeGame() {
 function wire() {
   $('#nameG').addEventListener('input', e => { S.names[0] = e.target.value.slice(0, 10); saveS(); });
   $('#nameB').addEventListener('input', e => { S.names[1] = e.target.value.slice(0, 10); saveS(); });
+  const n2i = $('#nameG2'), b2i = $('#nameB2');
+  if (n2i) n2i.addEventListener('input', e => { S.names[2] = e.target.value.slice(0, 10); saveS(); });
+  if (b2i) b2i.addEventListener('input', e => { S.names[3] = e.target.value.slice(0, 10); saveS(); });
+  const addp = $('#btnAddP');
+  if (addp) addp.addEventListener('click', () => {
+    Snd.play('tap'); haptic('light');
+    S.four = !S.four; saveS(); paintTitle();
+  });
 
   document.querySelectorAll('.tg[data-t]').forEach(b => {
     b.addEventListener('click', () => {
@@ -4086,7 +4318,8 @@ function boot() {
     hold(kind, x) { IP[kind].active = true; IP[kind].id = 'test'; IP[kind].x = x; },
     jump(kind) { const p = game.players[kind]; if (p) requestJump(p); },
     release(kind) { if (IP[kind]) { IP[kind].active = false; IP[kind].id = null; } },
-    tp(kind, x, y) { const p = game.players[kind]; if (p) { p.x = x; p.y = y; p.vx = 0; p.vy = 0; } },
+    tp(kind, x, y) { const p = game.players[kind]; if (p) { p.x = x; p.y = y - HH; p.vx = 0; p.vy = 0; } },
+    tpChar: (kind) => game.players[kind],
     gem(i) { const g = game.gems[i]; if (g) { g.got = true; game.gems.every(x => x.got) && openGate(); } },
     gate() { openGate(); },
     Net, handler, REMOTE, IP, BROKERS, shareLinkFor, openShop, renderShop, SKINS, S, buySkin, equipSkin,
