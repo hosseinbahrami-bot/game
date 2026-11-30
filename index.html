@@ -504,6 +504,7 @@ body{
   border:1px solid rgba(142,244,255,.28); text-shadow:0 0 24px rgba(142,244,255,.55);
 }
 .mp-share{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.mp-small{ margin:-2px 0 0; font-size:11px; color:var(--ink-soft); opacity:.85; text-align:center; line-height:1.6; }
 .mp-share .btn{ padding:10px 8px; font-size:12px; }
 .mp-msg{ margin:2px 0 0; font-size:11.5px; color:var(--ink-dim); min-height:16px; }
 .mp-msg.err{ color:#ff9ad2; }
@@ -625,7 +626,17 @@ body{
   color:#8ea0bd;margin:5px 0 0;min-height:14px}
 .mp-net.ok{color:#7cf5d0}
 .mp-net.bad{color:#ff9ad2}
+.who-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px;vertical-align:middle;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
 .mp-who{font-size:12px;font-weight:700;color:#8ef4ff;text-align:center;margin:4px 0 0;min-height:15px}
+
+/* ---------- one phone: how many characters share it ---------- */
+.local-wrap{margin:10px 0 2px;text-align:center}
+.local-lbl{font-size:11.5px;color:#93a2c0;margin:0 0 6px}
+.local-count{display:inline-flex;gap:6px;padding:4px;border-radius:13px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10)}
+.local-count button{width:44px;padding:7px 0;border:0;border-radius:10px;cursor:pointer;font-family:inherit;
+  font-size:13px;font-weight:700;color:#c9d6ff;background:transparent;transition:.18s}
+.local-count button.on{background:linear-gradient(140deg,#8ef4ff,#a78bfa);color:#07131f}
 </style>
 </head>
 <body>
@@ -700,7 +711,6 @@ body{
         <input id="nameB2" maxlength="10" placeholder="اسم" autocomplete="off" spellcheck="false">
       </label>
     </div>
-    <button class="addfour" id="btnAddP"><b>＋</b><span id="lblAddP">نفر سوم و چهارم</span></button>
 
     <div class="toggles">
       <button class="tg on" data-t="sound"><i>♪</i><b id="tgSound">صدا</b></button>
@@ -801,6 +811,7 @@ body{
       <button class="btn gold" id="btnJoin"><span id="lblJoin">وصل شو</span></button>
     </div>
     <p class="mp-msg" id="mpMsg"></p>
+
     <p class="mp-hint" id="mpHint"></p>
     <button class="btn ghost mp-test" id="btnNetTest"><span id="lblNetTest">تست اتصال</span></button>
     <p class="mp-net" id="mpNetOut"></p>
@@ -808,12 +819,14 @@ body{
   </div>
 
   <div class="mp-stage hidden" id="mpStage1">
-    <p class="mp-lead" id="mpWaitBody">این کد را در گوشی دوم وارد کنید:</p>
+    <p class="mp-lead" id="mpWaitBody">این کد را در گوشی‌های دیگر وارد کنید:</p>
     <div class="mp-code" id="mpCode">····</div>
     <div class="mp-share">
       <button class="btn ghost" id="btnCopyCode"><span id="lblCopyCode">کپی کد</span></button>
       <button class="btn ghost" id="btnShareLink"><span id="lblShareLink">ارسال در تلگرام</span></button>
     </div>
+    <div class="mp-share"><button class="btn" id="btnShareTg"><span id="lblShareTg">اگر ارسال نشد: روش دوم</span></button></div>
+    <p class="mp-small" id="mpShareHint"></p>
     <p class="mp-msg" id="mpWaitMsg">در انتظار همبازی…</p>
     <p class="mp-who" id="mpWho"></p>
     <p class="mp-msg" id="mpWaitErr"></p>
@@ -1184,10 +1197,10 @@ const LEVELS = [
     goRetry: 'شروع دوباره', goMap: 'خروج به نقشه', goRestartHint: 'خزنده، شناور و گدازه‌ها را جدی بگیرید.',
     /* ---- two-phone mode ---- */
     two: 'دو گوشی', one: 'یک گوشی',
-    mpTitle: 'دو گوشی، یک کمند', mpOpen: 'ساخت اتاق', mpJoin: 'ورود با کد',
+    mpTitle: 'تا ۴ گوشی، یک کمند', mpOpen: 'ساخت اتاق', mpJoin: 'ورود با کد',
     mpCodeLabel: 'کد اتاق', mpCodePh: '۴ حرف', mpJoinBtn: 'وصل شو',
-    mpCreate: 'اتاق بساز', mpWaitTitle: 'در انتظار همبازی…',
-    mpWaitBody: 'این کد را در گوشی دوم وارد کنید یا لینک را بفرستید:',
+    mpCreate: 'اتاق بساز', mpWaitTitle: 'اتاق آماده است — منتظر بقیه…',
+    mpWaitBody: 'این کد را در گوشی‌های دیگر وارد کنید یا لینک را بفرستید:',
     mpCopy: 'کپی کد', mpCopyLink: 'کپی لینک', mpShare: 'ارسال در تلگرام',
     mpCopied: 'کپی شد ✓', mpCancel: 'لغو و خروج',
     mpJoined: 'وصل شدی! منتظر شروع از سوی میزبان…',
@@ -1200,6 +1213,10 @@ const LEVELS = [
     mpModeHost: 'میزبان', mpModeGuest: 'مهمان',
     mpErrorNet: 'اتصال اینترنت برقرار نشد',
     mpTest: 'تست اتصال', mpYou: 'شما هستید: ', mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
+    mpShareTg: 'اگر ارسال نشد: روش دوم',
+    mpShareHint: 'اگر دکمهٔ «ارسال در تلگرام» فقط کد را کپی کرد، «روش دوم» را بزن تا صفحهٔ ارسال تلگرام باز شود.',
+    mpShareNoTg: 'کد کپی شد — در چت تلگرام بچسبان (Ctrl+V یا نگه‌داشتن و Paste).',
+    mpLinkCopied: 'لینک اتاق کپی شد.',
     kindName: { girl: 'دختر', boy: 'پسر', girl2: 'دختر ۲', boy2: 'پسر ۲' },
     fourOn: 'نفر سوم و چهارم', fourOff: 'فقط دو نفر',
     shopBtn: 'کمد لباس', shopTitle: 'کمد لباس', shopSub: 'الماس‌هایی که جمع کردی را خرج کن و ظاهر دختر و پسر را عوض کن.',
@@ -1247,10 +1264,10 @@ const LEVELS = [
     goT: 'Game over', goB: 'Out of lives. Try again together.',
     goRetry: 'Try again', goMap: 'Back to map', goRestartHint: 'Respect the crawlers, floaters and lava.',
     two: 'Two phones', one: 'One phone',
-    mpTitle: 'Two phones, one lasso', mpOpen: 'Create a room', mpJoin: 'Join with code',
+    mpTitle: 'Up to 4 phones, one lasso', mpOpen: 'Create a room', mpJoin: 'Join with code',
     mpCodeLabel: 'Room code', mpCodePh: '4 letters', mpJoinBtn: 'Join',
-    mpCreate: 'Create room', mpWaitTitle: 'Waiting for your partner…',
-    mpWaitBody: 'Enter this code on the second phone, or share the link:',
+    mpCreate: 'Create room', mpWaitTitle: 'Room is live — waiting for the others…',
+    mpWaitBody: 'Enter this code on the other phones, or share the link:',
     mpCopy: 'Copy code', mpCopyLink: 'Copy link', mpShare: 'Share via Telegram',
     mpCopied: 'Copied ✓', mpCancel: 'Cancel',
     mpJoined: 'Connected! Waiting for the host to start…',
@@ -1263,6 +1280,10 @@ const LEVELS = [
     mpModeHost: 'Host', mpModeGuest: 'Guest',
     mpErrorNet: 'Could not reach the internet',
     mpTest: 'Test connection', mpYou: 'You are: ', mpFour: 'Up to 4 phones can join this room — each one gets its own character.',
+    mpShareTg: 'Didn’t send? Try method 2',
+    mpShareHint: 'If “send in Telegram” only copied the code, tap method 2 to open Telegram’s own send page.',
+    mpShareNoTg: 'Code copied — paste it into your Telegram chat.',
+    mpLinkCopied: 'Room link copied.',
     kindName: { girl: 'girl', boy: 'boy', girl2: 'girl 2', boy2: 'boy 2' },
     fourOn: 'Add a 3rd & 4th player', fourOff: 'Just two players',
     shopBtn: 'Wardrobe', shopTitle: 'Wardrobe', shopSub: 'Spend the diamonds you collect on new looks for the girl and the boy.',
@@ -1809,6 +1830,10 @@ function pointerDown(e) {
   if (!who) return;
   const ip = IP[who];
   if (ip.id !== null && ip.id !== e.pointerId) return;
+  // a character follows one finger only, and one finger drives one character
+  for (const k of KINDS) {
+    if (k !== who && IP[k] && IP[k].id === e.pointerId) return;
+  }
   ip.id = e.pointerId; ip.active = true;
   const w = toWorld(e.clientX, e.clientY);
   ip.x = w.x;
@@ -1940,8 +1965,7 @@ const game = {
   paused: false,
   level: null, li: 0,
   players: { girl: null, boy: null, girl2: null, boy2: null },
-  roster: ['girl', 'boy'],        // which characters are in this run
-  fourUp: false,                  // 3rd + 4th character enabled on this device
+  roster: ['girl', 'boy', 'girl2', 'boy2'],   // characters present in this run
   solids: [],
   movers: [],
   lava: [],
@@ -2139,7 +2163,7 @@ function update(dt) {
     const me = game.players[myKind()];
     if (me && Net.peer && performance.now() - Net.lastSent > 45) {
       Net.lastSent = performance.now();
-      Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x) });
+      Net.send({ t: 'in', k: myKind(), x: Math.round(me.x), vx: Math.round(me.vx), a: IP[myKind()].active ? 1 : 0, tx: Math.round(IP[myKind()].x) });
     }
     // the host owns the world: broadcast every character + world state
     if (Net.mode === 'host' && Net.peer && performance.now() - Net.lastSync > 110) {
@@ -3391,6 +3415,32 @@ function render() {
   });
 }
 
+/* the host is the only one who decides who is in the world */
+/* a guest follows the host's roster exactly */
+function applyRoster(list) {
+  const r = KINDS.filter((k) => list.includes(k));
+  if (!r.length) return;
+  Net.hostRoster = r.slice();
+  game.roster = r.slice();
+  for (const kk of KINDS) if (!r.includes(kk)) game.players[kk] = null;
+  for (const kk of r) {
+    if (!game.players[kk]) {
+      const s2 = (game.level && game.level.spawn && (game.level.spawn[KIND_SLOT[kk]] || game.level.spawn[0])) || [120, 520];
+      game.players[kk] = makePlayer(kk, s2[0], s2[1] - HH);
+    }
+  }
+}
+
+function syncRoster() {
+  const hostChar = Net.mode === 'host' ? 'girl' : 'girl';
+  const set = [hostChar];
+  const gs = Net.guests || {};
+  for (const k in gs) { const c = gs[k]; if (c && !set.includes(c)) set.push(c); }
+  // keep a stable order so slots/colours never jump around
+  game.roster = KINDS.filter((k) => set.includes(k));
+  return game.roster;
+}
+
 function handler(m) {
   switch (m.t) {
     case 'hello':
@@ -3402,14 +3452,20 @@ function handler(m) {
         if (Net.mode === 'host') {
           Net.guests = Net.guests || {};
           if (!Net.guests[m.from]) {
-            // first free character for this phone
             const taken = ['girl'].concat(Object.values(Net.guests));
             const free = KINDS.find((k) => !taken.includes(k)) || null;
             if (!free) { Net.send({ t: 'full', to: m.from }); return; }
             Net.guests[m.from] = free;
-            if (game.roster.indexOf(free) < 0) game.roster.push(free);
-            Net.send({ t: 'assign', to: m.from, k: free, roster: game.roster });
-            Net.send({ t: 'present', roster: game.roster });
+          }
+          // keep this phone's character, but always re-send it (a guest may
+          // have reloaded and forgotten who it was)
+          const myChar = Net.guests[m.from];
+          syncRoster();
+          Net.reBroadcast = performance.now();
+          Net.send({ t: 'assign', to: m.from, k: myChar, roster: game.roster.slice() });
+          // a guest that joins mid-level needs the level too
+          if (game.state === 'play' || game.state === 'countdown') {
+            Net.send({ t: 'lvl', i: game.li });
           }
         }
         if (!was) Net.send({ t: 'helloAck' });
@@ -3420,8 +3476,7 @@ function handler(m) {
       if (m.to && m.to !== Net.sid) return;
       if (m.k) {
         Net.myKind = m.k;
-        const who = $('#mpWho');
-        if (who) who.textContent = (T().mpYou || 'You are: ') + ((T().kindName && T().kindName[m.k]) || m.k);
+        setWhoLine(m.k);
       }
       if (Array.isArray(m.roster)) { Net.hostRoster = m.roster.slice(0, 4); game.roster = m.roster.slice(0, 4); }
       toast((S.lang === 'fa' ? 'شما هستید: ' : 'You are: ') + (T().kindName && T().kindName[m.k] ? T().kindName[m.k] : m.k));
@@ -3470,7 +3525,13 @@ function handler(m) {
       Net.remotes[k] = { active: !!m.a, x: m.tx };
       if (m.x !== undefined) {
         const op = game.players[k];
-        if (op && Math.abs(op.x - m.x) > 140 && game.state === 'play') { op.x = m.x; op.vx = 0; }
+        // a guest's character is simulated by the host; only re-seat it when it
+        // has drifted far away (a dropped packet), never for small jitter
+        if (op && game.state === 'play') {
+          const d = Math.abs(op.x - m.x);
+          if (d > 260) { op.x = m.x; op.vx = 0; op.vy = 0; }
+          else if (d > 90) { op.x = lerp(op.x, m.x, 0.28); op.vx = lerp(op.vx, m.vx || op.vx, 0.3); }
+        }
       }
       break;
     }
@@ -3480,27 +3541,18 @@ function handler(m) {
       (Net.remotes[k] = Net.remotes[k] || { active: false, x: 0 }).jump = true;
       break;
     }
-    case 'present': {                     // announce which characters are playing
-      if (Array.isArray(m.roster) && m.roster.length) {
-        Net.hostRoster = m.roster.slice(0, 4);
-        game.roster = m.roster.slice(0, 4);
-        for (const kk of KINDS) {
-          if (!game.roster.includes(kk)) { game.players[kk] = null; }
-        }
-        for (const kk of game.roster) {
-          if (!game.players[kk]) {
-            const s2 = (game.level && game.level.spawn[KIND_SLOT[kk]]) || [120, 520];
-            game.players[kk] = makePlayer(kk, s2[0], s2[1] - HH);
-          }
-        }
-      }
+    case 'present': {                     // the host announces who is in the world
+      if (Array.isArray(m.roster) && m.roster.length) applyRoster(m.roster);
       break;
     }
     case 'lvl':
       if (Net.mode === 'guest' && m.i !== game.li) { startLevel(m.i); }
       break;
     case 'start':
-      if (Net.mode === 'guest') startLevel(m.i || 0);
+      if (Net.mode === 'guest') {
+        if (Array.isArray(m.roster) && m.roster.length) applyRoster(m.roster);
+        startLevel(m.i || 0);
+      }
       break;
     case 'over':
       if (Net.mode === 'guest') gameOver();
@@ -3571,6 +3623,11 @@ function stopLoop() {
    ============================================================ */
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-active', s.id === id));
+  // #modalMP is a modal, not a .screen: keep it visible when someone asks for it
+  if (id === 'mp' || id === 'modalMP') {
+    const mm = document.getElementById('modalMP');
+    if (mm) mm.classList.add('show');
+  }
   if (id !== 'play') stopLoop();
   if (id === 'title' || id === 'map') startMenuFX();
   else stopMenuFX();
@@ -3655,6 +3712,7 @@ function openMP() {
   $('#lblOr').textContent = S.lang === 'fa' ? 'یا' : 'or';
   $('#lblCopyCode').textContent = t.mpCopy;
   $('#lblShareLink').textContent = t.mpShare;
+  const lst = $('#lblShareTg'); if (lst) lst.textContent = t.mpShareTg;
   $('#lblHostStart').textContent = t.mpStart;
   $('#lblMPCancel').textContent = t.mpCancel;
   $('#mpWaitBody').textContent = t.mpWaitBody;
@@ -3672,24 +3730,110 @@ function openMP() {
   $('#modalMP').classList.add('show');
 }
 
+/* "you are: <name>" with a chip in the character's own cloth colour */
+function kindColor(k) {
+  try { const sk = skinOf(k); return sk.cloth || '#9fe'; } catch (e) { return '#9fe'; }
+}
+function setWhoLine(k) {
+  const who = $('#mpWho'); if (!who || !k) return;
+  const nm = (T().kindName && T().kindName[k]) || k;
+  who.innerHTML = '<i class="who-dot" style="background:' + kindColor(k) + '"></i>'
+    + ((T().mpYou || 'You are: ') + nm);
+  who.dataset.kind = k;
+}
+
 function mpStageWait(code) {
   const t = T();
-  const who = $('#mpWho');
-  if (who) {
-    who.textContent = Net.mode === 'guest'
-      ? ((t.mpYou || 'You are: ') + ((T().kindName && T().kindName[Net.myKind || 'boy']) || ''))
-      : '';
-  }
+  setWhoLine(Net.mode === 'guest' ? (Net.myKind || 'boy') : 'girl');
   $('#mpStage0').classList.add('hidden');
   $('#mpStage1').classList.remove('hidden');
   $('#mpCode').textContent = code;
   $('#mpWaitMsg').textContent = t.mpWaitTitle;
+  const sh = $('#mpShareHint'); if (sh) sh.textContent = t.mpShareHint || '';
 }
 
 const GAME_URL = 'https://hosseinbahrami-bot.github.io/game/';   // public home of the game
 function shareLinkFor(code) {
-  if (TG_APP_LINK) return `${TG_APP_LINK}${TG_APP_LINK.includes('?') ? '&' : '?'}startapp=${code}`;
+  // ?room= also works inside Telegram, so the link is usable for everyone
+  // (the t.me Mini App deep link is used as well when the bot link is known)
   return `${GAME_URL}?room=${code}`;
+}
+
+/* the Mini App link sent to a friend: t.me/<bot>/<app>?startapp=CODE, or the
+   plain ?room= page link when the bot name is unknown */
+function miniAppLinkFor(code) {
+  if (TG_APP_LINK) return `${TG_APP_LINK}${TG_APP_LINK.includes('?') ? '&' : '?'}startapp=${code}`;
+  const m = /^https?:\/\/t\.me\/([^/?#]+)\/([^/?#]+)/i.exec(location.href);
+  if (m) return `https://t.me/${m[1]}/${m[2]}?startapp=${code}`;
+  return shareLinkFor(code);
+}
+
+/* Telegram Desktop / Web ignore openTelegramLink for share URLs (that is why
+   "send to Telegram" only copied the code), so on non-mobile clients we go
+   through t.me/share/url in a new tab — the system share sheet is mobile-only. */
+function isMobileClient() {
+  const p = (tg && tg.platform) || '';
+  if (/android|ios/i.test(p)) return true;
+  if (/^mobile$/i.test(p)) return true;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+function tgShareUrl(text, url) {
+  return 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+}
+
+/* true only inside a real Telegram client (the bridge script also loads in a
+   plain browser, where every call is silently dropped) */
+function inTelegram() {
+  if (!tg) return false;
+  try {
+    if (tg.initData && tg.initData.length) return true;
+    const p = String(tg.platform || '');
+    return !!p && p !== 'unknown';
+  } catch (e) { return false; }
+}
+
+/* which route to take: 'tg' (Mini App bridge), 'system' (phone share sheet),
+   'window' (desktop browser tab) or 'copy' (clipboard only).
+   ov lets the tests feed a platform in without a real Telegram client. */
+function sharePlan(mode, ov) {
+  const o = ov || {};
+  const platform = o.platform !== undefined ? o.platform : String((tg && tg.platform) || '');
+  const hasInitData = o.initData !== undefined ? o.initData : !!(tg && tg.initData && tg.initData.length);
+  const mobile = o.mobile !== undefined ? o.mobile : isMobileClient();
+  const inTg = o.inTg !== undefined ? o.inTg : (platform && platform !== 'unknown' && (hasInitData || /android|ios|tdesktop|macos|web/i.test(platform)));
+  if (inTg) {
+    if (mode === 'open') return { via: 'tg', fn: 'openLink', mobile };
+    return { via: 'tg', fn: mobile ? 'openTelegramLink' : 'openLink', mobile };
+  }
+  if (mobile && (o.hasShare !== undefined ? o.hasShare : !!navigator.share)) return { via: 'system', mobile };
+  return { via: 'window', mobile };
+}
+
+/* returns 'sheet' | 'copy' | 'fail' so the UI can tell the player what happened
+   mode 'open' forces the t.me/share page (second method for clients that drop
+   openTelegramLink, which is what happened on one of the phones) */
+async function shareRoom(mode) {
+  const code = Net.code || $('#mpCode').textContent || '';
+  const txt = S.lang === 'fa' ? 'بیا «گیسو کمند» را با هم بازی کنیم!' : "Let's play Gisu Kamand together!";
+  const appLink = miniAppLinkFor(code);
+  const msg = txt + ' ' + code;
+  const url = tgShareUrl(msg, appLink);
+  const plan = sharePlan(mode);
+  if (plan.via === 'tg') {
+    try {
+      const f = tg && tg[plan.fn];
+      if (typeof f === 'function') { f.call(tg, url); return 'sheet'; }
+      if (tg && typeof tg.openLink === 'function') { tg.openLink(url); return 'sheet'; }
+    } catch (e) {}
+  }
+  if (plan.via === 'system') {
+    try { await navigator.share({ text: msg, url: appLink }); return 'sheet'; } catch (e) {}
+  }
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) {}
+  const ok = await copyText(msg + '\n' + appLink);
+  return ok ? 'copy' : (w ? 'sheet' : 'fail');
 }
 
 async function copyText(txt) {
@@ -3946,7 +4090,8 @@ function hostStartGame() {
   const t = T();
   if (!Net.peer) { toast(t.mpWaitTitle); return; }
   $('#modalMP').classList.remove('show');
-  Net.send({ t: 'start', i: S.current || 0 });
+  syncRoster();
+  Net.send({ t: 'start', i: S.current || 0, roster: game.roster.slice() });
   goMap();
 }
 
@@ -3965,9 +4110,9 @@ function paintTitle() {
   const n2 = $('#nameG2'), n3 = $('#nameB2');
   if (n2) n2.placeholder = t.namePh;
   if (n3) n3.placeholder = t.namePh;
-  const ladd = $('#lblAddP');
-  if (ladd) ladd.textContent = S.four ? (t.fourOff || 'فقط دو نفر') : (t.fourOn || 'نفر سوم و چهارم');
-  const pr = $('#pairRow'); if (pr) pr.classList.toggle('four', !!S.four);
+  // the title screen is a two-player screen; with several phones the extra
+  // characters are named automatically
+  const pr = $('#pairRow'); if (pr) pr.classList.remove('four');
   $('#tgSound').textContent = t.sound;
   $('#tgHap').textContent = t.haptics;
   $('#btnLang b').textContent = S.lang === 'fa' ? 'EN' : 'فا';
@@ -4134,13 +4279,8 @@ let cdTimers = [];
 function startLevel(i) {
   Snd.init();
   clearToasts();
-  // who is playing on this device? (two characters, or four)
-  game.roster = S.four ? ['girl', 'boy', 'girl2', 'boy2'] : ['girl', 'boy'];
-  if (Net.mode === 'guest' && Net.hostRoster && Net.hostRoster.length) {
-    game.roster = Net.hostRoster.slice();
-  }
-  loadLevel(i);
-  if (Net.mode === 'host' && Net.peer) Net.send({ t: 'present', roster: game.roster });
+  if (Net.mode === 'one') game.roster = ['girl', 'boy'];
+  loadLevel(i);                       // spawns the characters marked in game.roster
   S.current = i; saveS();
   hudGems = -1; hudLives = -1;
   const L = LEVELS[i];
@@ -4217,7 +4357,11 @@ function goTitle() {
     const m = /startapp=([A-Za-z]{4})/.exec(location.href) || /tgWebAppStartParam=([A-Za-z]{4})/.exec(location.href);
     return m ? m[1] : '';
   })();
-  const joinCode = ((URLQ.get('room') || startParam || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4));
+  // a friend may just send the 4-letter code as a message; Telegram hands it
+  // over as start_param only when the Mini App link carried ?startapp=
+  const rawParam = (URLQ.get('room') || startParam || '').trim().toUpperCase();
+  const joinCode = /^[A-Z]{4}$/.test(rawParam) ? rawParam
+    : (/(^|[^A-Z])([A-Z]{4})([^A-Z]|$)/.exec(rawParam) ? RegExp.$2 : '');
   if (joinCode && joinCode.length === 4) {
     setTimeout(() => {
       openMP();
@@ -4310,15 +4454,14 @@ function wire() {
     const ok = await copyText(Net.code || $('#mpCode').textContent);
     toast(ok ? T().mpCopied : (Net.code || ''));
   });
-  $('#btnShareLink').addEventListener('click', () => {
+  const doShare = async (mode) => {
     Snd.play('tap'); haptic('light');
-    const link = shareLinkFor(Net.code);
-    const txt = (S.lang === 'fa' ? 'بیا «گیسو کمند» را با هم بازی کنیم: ' : "Let's play Gisu Kamand together: ") + link;
-    if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(txt)); return; }
-    if (navigator.share) { navigator.share({ text: txt, url: link }).catch(() => {}); return; }
-    copyText(txt).then(() => toast(T().mpCopied));
-    copyText(txt).then(ok => toast(ok ? T().mpCopied : link));
-  });
+    const how = await shareRoom(mode);
+    if (how === 'copy') toast(T().mpShareNoTg || T().mpCopied);
+    if (how === 'fail') toast(Net.code || '');
+  };
+  $('#btnShareLink').addEventListener('click', () => doShare('auto'));
+  const bst = $('#btnShareTg'); if (bst) bst.addEventListener('click', () => doShare('open'));
   const bs = $('#btnShop'); if (bs) bs.addEventListener('click', () => { Snd.play('tap'); openShop(); });
   const bsb = $('#btnShopBack'); if (bsb) bsb.addEventListener('click', () => { Snd.play('tap'); closeShop(); });
   const bsd = $('#btnShopDone'); if (bsd) bsd.addEventListener('click', () => { Snd.play('tap'); closeShop(); });
@@ -4446,7 +4589,11 @@ function boot() {
     const m = /startapp=([A-Za-z]{4})/.exec(location.href) || /tgWebAppStartParam=([A-Za-z]{4})/.exec(location.href);
     return m ? m[1] : '';
   })();
-  const joinCode = ((URLQ.get('room') || startParam || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4));
+  // a friend may just send the 4-letter code as a message; Telegram hands it
+  // over as start_param only when the Mini App link carried ?startapp=
+  const rawParam = (URLQ.get('room') || startParam || '').trim().toUpperCase();
+  const joinCode = /^[A-Z]{4}$/.test(rawParam) ? rawParam
+    : (/(^|[^A-Z])([A-Z]{4})([^A-Z]|$)/.exec(rawParam) ? RegExp.$2 : '');
   if (joinCode && joinCode.length === 4) {
     setTimeout(() => {
       openMP();
@@ -4465,7 +4612,7 @@ function boot() {
     tpChar: (kind) => game.players[kind],
     gem(i) { const g = game.gems[i]; if (g) { g.got = true; game.gems.every(x => x.got) && openGate(); } },
     gate() { openGate(); },
-    Net, handler, REMOTE, IP, BROKERS, shareLinkFor, openShop, renderShop, SKINS, S, buySkin, equipSkin, redeemCode,
+    Net, handler, REMOTE, IP, BROKERS, shareLinkFor, shareRoom, sharePlan, miniAppLinkFor, openShop, renderShop, SKINS, S, buySkin, equipSkin, redeemCode,
     netMode(m) { Net.mode = m; modeChoice = m === 'one' ? 'one' : 'two'; paintModeUI(); },
     setPeer(v) { Net.peer = v; },
   };
