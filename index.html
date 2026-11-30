@@ -551,10 +551,20 @@ body{
 .skin-card .chkmark{position:absolute;top:3px;inset-inline-end:5px;font-size:10px;color:#8ef4ff}
 .shop-foot{padding-bottom:8px}
 .shop-foot .btn{min-width:170px;justify-content:center}
-@media (max-height:520px){
+@media (max-height:560px){
   .shop-head .sub{display:none}
-  .preview{width:min(120px,26vw)}
-  #wardrobe{padding-top:6px}
+  .shop-head h2{font-size:17px;margin-bottom:2px}
+  #wardrobe{padding-top:6px;gap:6px;justify-content:center}
+  .shop-head{display:flex;align-items:center;gap:14px;justify-content:center}
+  .shop-panes{gap:10px}
+  .shop-pane{flex-direction:row;align-items:center;gap:9px;padding:8px 10px;flex:1 1 340px;max-width:none}
+  .pane-name{display:none}
+  .preview{width:104px}
+  .skin-row{grid-template-columns:repeat(4,1fr);max-width:none}
+  .skin-card{padding:4px 2px}
+  .skin-card .nm{font-size:9.5px}
+  .skin-card .tagline{font-size:9px}
+  .shop-foot .btn{min-width:140px;padding-top:8px;padding-bottom:8px}
 }
 </style>
 </head>
