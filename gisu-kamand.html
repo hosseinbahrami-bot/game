@@ -676,6 +676,34 @@ body{
 .hud-stars span{ width:20px; height:20px; }
 .hud-stars .ic{ width:20px; height:20px; }
 .stars-total i{ display:inline-flex; vertical-align:-3px; }
+
+/* ── ability upgrades in the wardrobe ─────────────────────────────── */
+.abil-block{ margin:0 auto 10px; width:min(760px,94vw); }
+.abil-head{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:7px; }
+.abil-head b{ font-size:13.5px; color:#eaf4ff; }
+.abil-head i{ font-style:normal; font-size:11px; color:var(--ink-soft); }
+.abil-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(146px,1fr)); gap:7px; }
+.ab{
+  display:flex; align-items:center; gap:8px; padding:7px 9px; cursor:pointer;
+  border-radius:13px; text-align:start; color:#eaf4ff;
+  background:linear-gradient(160deg,rgba(30,50,86,.55),rgba(16,28,50,.7));
+  border:1px solid rgba(140,190,240,.18);
+  transition:transform .12s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.ab:active{ transform:scale(.97); }
+.ab:hover{ border-color:rgba(160,220,255,.45); box-shadow:0 6px 20px rgba(80,180,255,.18); }
+.ab.maxed{ border-color:rgba(255,220,140,.5); background:linear-gradient(160deg,rgba(70,52,20,.55),rgba(30,24,14,.7)); }
+.ab.poor .ab-cost{ opacity:.5; }
+.ab-ico{ display:grid; place-items:center; width:28px; height:28px; border-radius:9px;
+  background:rgba(140,220,255,.12); box-shadow:inset 0 0 12px rgba(140,220,255,.25); }
+.ab-ico .ic{ width:17px; height:17px; }
+.ab-txt{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ab-txt b{ font-size:12px; font-weight:700; }
+.ab-pips{ display:flex; gap:3px; }
+.ab-pips em{ width:7px; height:7px; border-radius:50%; background:rgba(190,220,255,.22); }
+.ab-pips em.on{ background:linear-gradient(180deg,#bff7ff,#7dd9ff); box-shadow:0 0 7px rgba(140,230,255,.85); }
+.ab-cost{ margin-inline-start:auto; font-size:11px; font-weight:700; color:#bfe9ff; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
+.modal-ico .ic{ width:30px; height:30px; color:#bff3ff; }
 </style>
 </head>
 <body>
@@ -771,6 +799,21 @@ body{
   <symbol id="ic-heart-broken" viewBox="0 0 24 24">
     <path d="M12 21S3.6 15.2 3.6 9.4A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.4 2.8C20.4 15.2 12 21 12 21Z" fill="currentColor" opacity=".35"/>
     <path d="M12 4.8v5l-2.4 2.2 3.2 2.6-2 3.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-bolt" viewBox="0 0 24 24">
+    <path d="M13.6 2.4 5.2 13.4h5.1l-1.1 8.2 8.6-11.2h-5.2Z" fill="url(#gStar)"/>
+  </symbol>
+  <symbol id="ic-spring" viewBox="0 0 24 24">
+    <path d="M12 3.2v3.1M12 6.3l-4 2.2 8 2.2-8 2.3 8 2.2-4 2.2" fill="none" stroke="url(#gDia)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M6.6 20.6h10.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+  </symbol>
+  <symbol id="ic-feather" viewBox="0 0 24 24">
+    <path d="M20 4c-6.4 0-11.4 3.4-13.4 9.2L5 18.6l1.6.5 1.6-1.6c1 1 2.6 1.2 3.8.4C15.4 15.6 18.6 10.6 20 4Z" fill="url(#gDia)" opacity=".92"/>
+    <path d="M9 17.6 19 5.2" stroke="#0b1224" stroke-opacity=".35" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="ic-knot" viewBox="0 0 24 24">
+    <path d="M4.4 15.2c3.2-5.4 7-1.6 8.4-4.8 1.4 3.2 5.2-.6 6.8 4.8" fill="none" stroke="url(#gPink)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="12.4" cy="8.6" r="2.6" fill="none" stroke="url(#gPink)" stroke-width="2"/>
   </symbol>
   <symbol id="ic-lock" viewBox="0 0 24 24">
     <rect x="5.2" y="10.4" width="13.6" height="9.8" rx="2.6" fill="currentColor" opacity=".9"/>
@@ -994,6 +1037,14 @@ body{
     </div>
     <p class="code-msg" id="codeMsg"></p>
   </div>
+  <div class="abil-block">
+    <div class="abil-head">
+      <b id="abilT">ارتقای قابلیت‌ها</b>
+      <i id="abilSub">با الماس، پرش و سرعت و کمند را قوی‌تر کن.</i>
+    </div>
+    <div class="abil-grid" id="abilGrid"></div>
+  </div>
+
   <div class="shop-panes">
     <div class="shop-pane">
       <div class="pane-name"><b id="paneGirlName">دختر</b></div>
@@ -1013,7 +1064,7 @@ body{
 
 <!-- ═══════════ HOW TO ═══════════ -->
 <div class="modal" id="modalHow"><div class="modal-box">
-  <div class="modal-ico">✦</div>
+  <div class="modal-ico"><svg class="ic big"><use href="#ic-help"/></svg></div>
   <h3 id="howT">چطور بازی کنیم</h3>
   <div class="how-list" id="howList"></div>
   <button class="btn primary" id="btnHowClose"><span id="lblGotIt">فهمیدم</span></button>
@@ -1323,6 +1374,7 @@ const LEVELS = [
       { t: 'با هم حرکت کنید', s: 'پرش یکی، دیگری را هم می‌کشد. برای بالا رفتن، نوبتی بپرید.' },
       { t: 'الماس‌ها = پول تو', s: 'الماسی که جمع کنی، وقتی مرحله را تمام کنی در جیبت می‌ماند. با آن در «کمد لباس» ظاهر دختر و پسر را عوض می‌کنی.' },
       { t: 'خار، موجود، گدازه', s: 'هر کدام یک جان کم می‌کند و شما ۳ جان دارید. در ِ پایان مرحله همیشه باز است — فقط باید زنده به آن برسید.' },
+      { t: 'قابلیت‌ها را ارتقا بده', s: 'در «کمد لباس» با الماس، پرش بلندتر، سرعت بیشتر، کمند بلندتر، پرواز آرام و جان اضافه بخر — همهٔ مراحل راحت‌تر می‌شوند.' },
     ],
     gotIt: 'فهمیدم',
     goal: 'الماس این مرحله', lives: 'جان',
@@ -1354,6 +1406,8 @@ const LEVELS = [
     mpModeHost: 'میزبان', mpModeGuest: 'مهمان',
     mpErrorNet: 'اتصال اینترنت برقرار نشد',
     mpTest: 'تست اتصال', mpYou: 'شما هستید: ', mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
+    abilT: 'ارتقای قابلیت‌ها', abilSub: 'با الماس، پرش و سرعت و کمند را قوی‌تر کن.',
+    abilT: 'Upgrades', abilSub: 'Spend diamonds on jump, speed, lasso, glide and hearts.',
     mpShareTg: 'اگر ارسال نشد: روش دوم',
     mpShareHint: 'اگر دکمهٔ «ارسال در تلگرام» فقط کد را کپی کرد، «روش دوم» را بزن تا صفحهٔ ارسال تلگرام باز شود.',
     mpShareNoTg: 'کد کپی شد — در چت تلگرام بچسبان (Ctrl+V یا نگه‌داشتن و Paste).',
@@ -1392,6 +1446,7 @@ const LEVELS = [
       { t: 'Move as one', s: 'One jump tugs the other. To climb, jump in turns and let the thread pull you up.' },
       { t: 'Diamonds are your money', s: 'Every diamond you pick up is banked when you finish the level. Spend them in the Wardrobe on new looks for the girl and the boy.' },
       { t: 'Thorns, creatures, lava', s: 'Each one costs a life and you have three. The gate at the end is always open — you just have to reach it alive.' },
+      { t: 'Upgrade your abilities', s: 'In the Wardrobe, spend diamonds on a higher jump, more speed, a longer lasso, a gentle glide and extra hearts — every level gets easier.' },
     ],
     gotIt: 'Got it',
     goal: 'Diamonds here', lives: 'Lives',
@@ -1751,6 +1806,7 @@ const S = {
   coins: 0,               // diamonds banked from finished levels
   used: [],               // codes already redeemed on this device
   owned: ['dawn'],        // unlocked outfits
+  abil: { jump: 0, speed: 0, glide: 0, rope: 0, heart: 0 },
   skins: { girl: 'dawn', boy: 'dawn' },
 };
 function loadS() {
@@ -1760,6 +1816,12 @@ function loadS() {
     if (Array.isArray(raw.names)) S.names = ['', '', '', ''].map((v, i) => raw.names[i] || '');
     if (raw.opts) S.opts = Object.assign(S.opts, raw.opts);
     if (typeof raw.unlocked === 'number') S.unlocked = clamp(raw.unlocked, 0, 11);
+    if (raw.abil && typeof raw.abil === 'object') {
+      for (const id of ABIL_ORDER) {
+        const v = raw.abil[id];
+        if (typeof v === 'number') S.abil[id] = clamp(v, 0, ABIL[id].max);
+      }
+    }
     if (Array.isArray(raw.stars)) S.stars = raw.stars.concat(new Array(12).fill(0)).slice(0, 12);
     if (Array.isArray(raw.best)) S.best = raw.best.concat(new Array(12).fill(0)).slice(0, 12);
     if (typeof raw.current === 'number') S.current = clamp(raw.current, 0, 11);
@@ -1774,6 +1836,7 @@ function saveS() {
     localStorage.setItem(KEY, JSON.stringify({
       lang: S.lang, names: S.names, opts: S.opts,
       unlocked: S.unlocked, stars: S.stars, best: S.best, current: S.current,
+      abil: S.abil,
       coins: S.coins, owned: S.owned, skins: S.skins, used: S.used,
     }));
   } catch (e) {}
@@ -1828,6 +1891,51 @@ function equipSkin(kind, id) {
   S.skins[kind] = id;
   saveS();
   return true;
+}
+
+/* ============================================================
+   ABILITIES — bought with diamonds, levelled up in the wardrobe.
+   Each level makes the couple feel better to play, and the numbers
+   are applied to the movement constants instead of being cosmetic.
+   ============================================================ */
+const ABIL = {
+  jump:  { fa: 'پرش بلند',  en: 'Jump',   max: 5, cost: [40, 80, 140, 220, 320], base: 0, step: 0.06 },
+  speed: { fa: 'سرعت',      en: 'Speed',  max: 5, cost: [40, 80, 140, 220, 320], base: 0, step: 0.05 },
+  glide: { fa: 'پرواز آرام', en: 'Glide', max: 3, cost: [90, 170, 280],           base: 0, step: 1 },
+  rope:  { fa: 'کمند بلند', en: 'Longer rope', max: 3, cost: [70, 150, 260],     base: 0, step: 1 },
+  heart: { fa: 'جان بیشتر', en: 'Extra heart', max: 2, cost: [200, 380],         base: 0, step: 1 },
+};
+const ABIL_ORDER = ['jump', 'speed', 'glide', 'rope', 'heart'];
+function abLvl(id) { return clamp((S.abil && S.abil[id]) || 0, 0, ABIL[id].max); }
+function abCost(id) {
+  const lv = abLvl(id);
+  if (lv >= ABIL[id].max) return null;
+  return ABIL[id].cost[lv];
+}
+function buyAbil(id) {
+  const A = ABIL[id]; if (!A) return 'bad';
+  const c = abCost(id);
+  if (c == null) return 'max';
+  if (S.coins < c) return 'poor';
+  S.coins -= c;
+  S.abil[id] = abLvl(id) + 1;
+  saveS();
+  applyAbilities();
+  return 'ok';
+}
+/* push the bought upgrades into the live physics constants */
+function applyAbilities() {
+  PH.jumpV = 800 * (1 + 0.06 * abLvl('jump'));
+  PH.moveSpeed = 400 * (1 + 0.05 * abLvl('speed'));
+  PH.glide = abLvl('glide');                 // 0..3 → how much falling is slowed
+  const rope = abLvl('rope');
+  PH.threadRest = 320 + rope * 45;
+  PH.threadMax = 560 + rope * 70;
+  PH.threadRestWide = 380 + rope * 50;
+  PH.threadMaxWide = 640 + rope * 70;
+  PH.threadRestOnline = 560 + rope * 60;
+  PH.threadMaxOnline = 980 + rope * 90;
+  PH.maxLives = 3 + abLvl('heart');
 }
 
 const T = () => I18N[S.lang];
@@ -2276,7 +2384,7 @@ function loadLevel(i) {
     game.players[k] = makePlayer(k, s[0], s[1] - HH);
     IP[k].active = false; IP[k].id = null;
   });
-  game.lives = 3; game.livesLost = 0; game.time = 0;
+  game.lives = PH.maxLives || 3; game.livesLost = 0; game.time = 0;
   game.particles.length = 0; game.sparks.length = 0;
   game.shake = 0; game.flash = 0; game.threadStrain = 0;
   game.gateNotified = false; game.hintT = 0;
@@ -2549,7 +2657,16 @@ function update(dt) {
       const fr = (p.grounded ? PH.friction : PH.airDrag) * dt;
       if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr;
     }
-    p.vy = Math.min(p.vy + PH.gravity * dt, PH.maxFall);
+    // glide upgrade: holding "down-ish" never exists here, so gliding simply
+    // softens the fall while a finger is held and the character is descending
+    const gliding = PH.glide > 0 && !p.grounded && p.vy > 120 && (dir !== 0 || IP[p.kind].active);
+    p.vy = Math.min(p.vy + PH.gravity * (gliding ? (1 - 0.16 * PH.glide) : 1) * dt, PH.maxFall);
+    if (gliding && Math.random() < 0.25) {
+      game.sparks.push({
+        x: p.x + rnd(-8, 8), y: p.y + HH + 2, vx: rnd(-30, 30), vy: rnd(-70, -20),
+        life: rnd(0.25, 0.5), t: 0, c: 'rgba(200,240,255,.75)', s: rnd(1, 2.2),
+      });
+    }
 
     p.coyote = p.grounded ? PH.coyote : Math.max(0, p.coyote - dt);
     p.buffer = Math.max(0, p.buffer - dt);
@@ -2838,12 +2955,41 @@ function paintAurora(g, w, h, t, alpha = 1) {
 }
 
 function paintSky(g, w, h, t) {
+  // a deeper, rosier night: indigo at the top melting into plum toward the ground
   const grd = g.createLinearGradient(0, 0, 0, h);
-  grd.addColorStop(0, '#0a1730');
-  grd.addColorStop(0.45, '#070f1f');
-  grd.addColorStop(1, '#03060d');
+  grd.addColorStop(0, '#0b1636');
+  grd.addColorStop(0.38, '#131a3d');
+  grd.addColorStop(0.68, '#221a3e');
+  grd.addColorStop(1, '#2a1631');
   g.fillStyle = grd; g.fillRect(0, 0, w, h);
+
+  // the moon of the two lovers: a soft, warm disc behind the ridges
+  const mx = w * 0.74, my = h * 0.26;
+  const mg = g.createRadialGradient(mx, my, 2, mx, my, 120);
+  mg.addColorStop(0, 'rgba(255,246,225,.85)');
+  mg.addColorStop(0.16, 'rgba(255,235,205,.34)');
+  mg.addColorStop(1, 'rgba(255,220,190,0)');
+  g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 120, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,250,238,.92)';
+  g.beginPath(); g.arc(mx, my, 15, 0, TAU); g.fill();
+
   paintAurora(g, w, h, t, 1);
+
+  // slow cloud bands (two depths, different speeds)
+  for (let layer = 0; layer < 2; layer++) {
+    const y0 = h * (0.34 + layer * 0.16);
+    const sp = 6 + layer * 11;
+    for (let i = 0; i < 5; i++) {
+      const cx = ((t * sp + i * (w * 0.42) + layer * 130) % (w + 320)) - 160;
+      const cw = 150 + ((i * 47 + layer * 31) % 90);
+      const ch = 16 + ((i * 13 + layer * 9) % 12);
+      const cg = g.createRadialGradient(cx, y0, 0, cx, y0, cw * 0.62);
+      cg.addColorStop(0, layer ? 'rgba(150,130,210,.13)' : 'rgba(130,160,235,.10)');
+      cg.addColorStop(1, 'rgba(120,150,220,0)');
+      g.fillStyle = cg;
+      g.beginPath(); g.ellipse(cx, y0, cw * 0.62, ch, 0, 0, TAU); g.fill();
+    }
+  }
   // stars
   g.save();
   for (const s of bgStars) {
@@ -2854,9 +3000,10 @@ function paintSky(g, w, h, t) {
   }
   g.restore();
   // horizon glow
-  const hg = g.createRadialGradient(w / 2, h * 0.72, 0, w / 2, h * 0.72, w * 0.7);
-  hg.addColorStop(0, 'rgba(80,190,255,.10)');
-  hg.addColorStop(1, 'rgba(80,190,255,0)');
+  const hg = g.createRadialGradient(w / 2, h * 0.86, 0, w / 2, h * 0.86, w * 0.78);
+  hg.addColorStop(0, 'rgba(255,150,200,.13)');
+  hg.addColorStop(0.55, 'rgba(150,190,255,.06)');
+  hg.addColorStop(1, 'rgba(120,170,255,0)');
   g.fillStyle = hg; g.fillRect(0, 0, w, h);
 }
 
@@ -2965,6 +3112,50 @@ function paintParallax(g, layer, camX, t) {
 }
 
 /* ---------- world drawing ---------- */
+/* drifting fireflies and soft bokeh discs: the world feels alive and gentle */
+function drawAmbient(g, t) {
+  const w = lvlW();
+  if (!drawAmbient._spr) {
+    // pre-render one warm and one cool glow sprite, then just stamp them
+    const mk = (c1) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 64;
+      const c2 = cv.getContext('2d');
+      const rg = c2.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0, c1);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      c2.fillStyle = rg; c2.fillRect(0, 0, 64, 64);
+      return cv;
+    };
+    drawAmbient._spr = [mk('rgba(255,214,150,.95)'), mk('rgba(190,240,255,.9)'), mk('rgba(255,190,225,.5)')];
+  }
+  const [sWarm, sCool, sBokeh] = drawAmbient._spr;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const camX = view.camX, halfW = view.W / view.s / 2 + 120;
+  for (let i = 0; i < 26; i++) {
+    const seed = i * 91.37;
+    let bx = ((seed * 13) % w) + Math.sin(t * 0.35 + i) * 30;
+    // fold the position into the visible band so all 26 sprites always count
+    bx = camX - halfW + (((bx - camX + halfW) % (halfW * 2)) + halfW * 2) % (halfW * 2);
+    const by = 260 + ((seed * 7) % 420) + Math.cos(t * 0.5 + i * 1.7) * 22;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 0.9));
+    g.globalAlpha = 0.5 * tw;
+    g.drawImage(i % 4 === 0 ? sWarm : sCool, bx - 16, by - 16, 32, 32);
+  }
+  // a few big out-of-focus discs for depth
+  for (let i = 0; i < 6; i++) {
+    const seed = i * 61.7;
+    let bx = ((seed * 29) % w) + Math.sin(t * 0.18 + i) * 60;
+    bx = camX - halfW + (((bx - camX + halfW) % (halfW * 2)) + halfW * 2) % (halfW * 2);
+    const by = 200 + ((seed * 11) % 380);
+    g.globalAlpha = 0.10 + 0.05 * Math.sin(t * 0.6 + i);
+    g.drawImage(sBokeh, bx - 46, by - 46, 92, 92);
+  }
+  g.globalAlpha = 1;
+  g.restore();
+}
+
 function drawWorld(g) {
   const L = game.level;
   const t = game.time;
@@ -2974,8 +3165,13 @@ function drawWorld(g) {
   paintParallax(g, 'mount', view.camX, t);
   paintParallax(g, 'near', view.camX, t);
 
-  // terrain
-  for (const s of game.solids) { if (s.k !== 'edge') drawSlab(g, s.x, s.y, s.w, s.h, s.k, t); }
+  // terrain (skip whatever is far outside the view: same picture, less work)
+  const pad = 140, vx0 = view.camX - view.W / view.s / 2 - pad, vx1 = view.camX + view.W / view.s / 2 + pad;
+  for (const s of game.solids) {
+    if (s.k === 'edge') continue;
+    if (s.x + s.w < vx0 || s.x > vx1) continue;
+    drawSlab(g, s.x, s.y, s.w, s.h, s.k, t);
+  }
   for (const m of game.movers) {
     drawSlab(g, m.x, m.y, m.w, m.h, 'ice', t, true);
   }
@@ -3227,9 +3423,35 @@ function drawSlab(g, x, y, w, h, kind, t, moving = false) {
     g.globalAlpha = 1;
     g.restore();
 
-    // bright edge line
+    // wildflowers along the cap: tiny four-petal blossoms in the couple colours
+    const fl = Math.max(1, Math.round(w / 68));
+    for (let i = 0; i < fl; i++) {
+      const fx = x + 18 + (i + 0.5) * ((w - 36) / fl) + Math.sin(i * 3.7) * 7;
+      const sway = Math.sin(t * 1.6 + i * 1.3) * 1.2;
+      const warm = i % 3 === 0;
+      g.save();
+      g.translate(fx + sway, y - 3);
+      g.fillStyle = warm ? 'rgba(255,178,214,.9)' : 'rgba(190,240,255,.85)';
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * TAU + t * 0.2;
+        g.beginPath(); g.ellipse(Math.cos(a) * 1.9, Math.sin(a) * 1.9, 1.7, 1.3, a, 0, TAU); g.fill();
+      }
+      g.fillStyle = 'rgba(255,248,210,.95)';
+      g.beginPath(); g.arc(0, 0, 0.9, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(120,210,190,.55)'; g.lineWidth = 0.9;
+      g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 5); g.stroke();
+      g.restore();
+    }
+
+    // bright edge line + warm kiss of light on the leading edge
     g.fillStyle = 'rgba(170,240,255,.55)';
     roundRect(g, x + 2, y + 0.5, w - 4, 2.2, 1.2); g.fill();
+    const rim = g.createLinearGradient(x, 0, x + w, 0);
+    rim.addColorStop(0, 'rgba(255,170,215,0)');
+    rim.addColorStop(0.5, 'rgba(255,190,225,.22)');
+    rim.addColorStop(1, 'rgba(255,170,215,0)');
+    g.fillStyle = rim;
+    roundRect(g, x + 2, y + 2.2, w - 4, 3, 1.6); g.fill();
   } else if (kind === 'ice') {
     const grd = g.createLinearGradient(0, y, 0, y + h);
     grd.addColorStop(0, 'rgba(120,232,255,.34)');
@@ -3690,19 +3912,57 @@ function drawChar(g, p, t, skOverride, smooth) {
     }
   }
 
+  /* ---------- hair shine (a soft highlight arc) ---------- */
+  g.save();
+  g.globalAlpha = 0.5;
+  g.strokeStyle = 'rgba(255,255,255,.85)';
+  g.lineWidth = 1.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  if (isGirl) g.arc(0, -37, 8.6, -2.55, -1.75);
+  else g.arc(0, -37, 8.2, -2.5, -1.85);
+  g.stroke();
+  g.restore();
+
+  /* ---------- scarf: flows behind with speed, both characters ---------- */
+  {
+    const flow = 3 + run * 9;
+    const wav = Math.sin(t * 5.2 + p.anim * 0.6) * 2.2;
+    g.save();
+    g.globalAlpha = 0.9;
+    const sg = g.createLinearGradient(-4, -28, -16 - flow, -20 + wav);
+    sg.addColorStop(0, TRIM);
+    sg.addColorStop(1, 'rgba(255,255,255,.15)');
+    g.fillStyle = sg;
+    g.beginPath();
+    g.moveTo(-3, -28.5);
+    g.quadraticCurveTo(-9 - flow * 0.6, -25 + wav, -13 - flow, -19.5 + wav * 1.6);
+    g.quadraticCurveTo(-8 - flow * 0.4, -23.5 + wav, -1.5, -25.5);
+    g.closePath(); g.fill();
+    g.restore();
+  }
+
   /* ---------- face ---------- */
-  g.fillStyle = '#22303f';
   const blink = p.blink < 0;
   if (blink) {
+    g.fillStyle = '#22303f';
     roundRect(g, -6, -37, 3.6, 1.2, 0.6); g.fill();
     roundRect(g, 2, -37, 3.6, 1.2, 0.6); g.fill();
   } else {
-    // eyes with a highlight — the thing that makes them read as friendly
-    g.beginPath(); g.ellipse(-4, -36.6, 1.85, 2.15, 0, 0, TAU); g.fill();
-    g.beginPath(); g.ellipse(4, -36.6, 1.85, 2.15, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.92)';
-    g.beginPath(); g.arc(-3.4, -37.5, 0.68, 0, TAU); g.fill();
-    g.beginPath(); g.arc(4.6, -37.5, 0.68, 0, TAU); g.fill();
+    // big glossy eyes: dark lid, coloured iris, two highlights
+    for (const ex of [-4, 4]) {
+      g.fillStyle = '#1b2735';
+      g.beginPath(); g.ellipse(ex, -36.6, 2.05, 2.35, 0, 0, TAU); g.fill();
+      const ir = g.createLinearGradient(ex, -38.6, ex, -34.4);
+      ir.addColorStop(0, isGirl ? 'rgba(120,220,255,.85)' : 'rgba(255,170,215,.85)');
+      ir.addColorStop(1, 'rgba(40,60,90,.15)');
+      g.fillStyle = ir;
+      g.beginPath(); g.ellipse(ex, -36.2, 1.35, 1.6, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.95)';
+      g.beginPath(); g.arc(ex - 0.6, -37.5, 0.78, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.6)';
+      g.beginPath(); g.arc(ex + 0.7, -35.4, 0.42, 0, TAU); g.fill();
+    }
   }
   // blush
   g.fillStyle = isGirl ? 'rgba(255,150,190,.55)' : 'rgba(255,150,190,.34)';
@@ -3711,6 +3971,25 @@ function drawChar(g, p, t, skOverride, smooth) {
   // mouth
   g.strokeStyle = '#22303f'; g.lineWidth = 1.1; g.lineCap = 'round';
   g.beginPath(); g.arc(0, -33, 2.7, 0.28, Math.PI - 0.28); g.stroke();
+
+  /* ---------- little heart floating up when both are close ---------- */
+  {
+    const mate = plist().find((q) => q.kind !== p.kind);
+    if (mate && Math.abs(mate.x - p.x) < 70 && p.grounded) {
+      const ph = (t * 0.9 + p.x * 0.01) % 1;
+      g.save();
+      g.globalAlpha = 0.55 * (1 - ph);
+      g.fillStyle = '#ff9ad2';
+      const hx = 6 + Math.sin(ph * 6) * 2, hy = -52 - ph * 16;
+      const sz = 2.4 * (1 - ph * 0.35);
+      g.beginPath();
+      g.moveTo(hx, hy + sz);
+      g.bezierCurveTo(hx - sz * 1.6, hy - sz * 0.6, hx - sz * 0.5, hy - sz * 1.7, hx, hy - sz * 0.5);
+      g.bezierCurveTo(hx + sz * 0.5, hy - sz * 1.7, hx + sz * 1.6, hy - sz * 0.6, hx, hy + sz);
+      g.fill();
+      g.restore();
+    }
+  }
 
   /* ---------- glow collar (reads at small sizes) ---------- */
   g.save();
@@ -3878,6 +4157,7 @@ function render() {
   g.fillStyle = lg;
   g.fillRect(-400, -400, lvlW() + 800, W.h + 900);
 
+  drawAmbient(g, game.time);
   drawWorld(g);
 
   // lasso threads behind the characters
@@ -4261,6 +4541,24 @@ function menuFX() {
     g.fillStyle = m.c;
     g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); g.fill();
   }
+  // slow little hearts rising now and then
+  if (!motes.ht) motes.ht = Array.from({ length: 7 }, (_, i) => ({
+    x: Math.random() * view.W, y: Math.random() * view.H,
+    sp: 8 + Math.random() * 10, s: 2.2 + Math.random() * 2.2, p: i * 1.3,
+  }));
+  for (const h of motes.ht) {
+    h.y -= h.sp / 60;
+    h.x += Math.sin(fxT * 0.8 + h.p) * 0.25;
+    if (h.y < -14) { h.y = view.H + 14; h.x = Math.random() * view.W; }
+    g.globalAlpha = 0.18 + 0.12 * Math.sin(fxT * 1.6 + h.p);
+    g.fillStyle = '#ff9ad2';
+    g.beginPath();
+    const sz = h.s;
+    g.moveTo(h.x, h.y + sz);
+    g.bezierCurveTo(h.x - sz * 1.7, h.y - sz * 0.6, h.x - sz * 0.5, h.y - sz * 1.8, h.x, h.y - sz * 0.5);
+    g.bezierCurveTo(h.x + sz * 0.5, h.y - sz * 1.8, h.x + sz * 1.7, h.y - sz * 0.6, h.x, h.y + sz);
+    g.fill();
+  }
   g.globalAlpha = 1;
 }
 function startMenuFX() {
@@ -4611,6 +4909,44 @@ function drawPreview(cv, kind) {
   g.restore();
 }
 
+/* ---------- upgrades panel in the wardrobe ---------- */
+function renderAbil() {
+  const t = T();
+  const ht = $('#abilT'); if (ht) ht.textContent = t.abilT || 'ارتقای قابلیت‌ها';
+  const hs = $('#abilSub'); if (hs) hs.textContent = t.abilSub || '';
+  const box = $('#abilGrid');
+  if (!box) return;
+  const fa = S.lang === 'fa';
+  box.innerHTML = '';
+  for (const id of ABIL_ORDER) {
+    const A = ABIL[id];
+    const lv = abLvl(id);
+    const cost = abCost(id);
+    const b = document.createElement('button');
+    b.className = 'ab' + (lv >= A.max ? ' maxed' : '') + (cost != null && S.coins < cost ? ' poor' : '');
+    b.innerHTML = `
+      <span class="ab-ico">${ic(id === 'heart' ? 'heart' : id === 'rope' ? 'knot' : id === 'glide' ? 'feather'
+        : id === 'jump' ? 'spring' : 'bolt', 'mid')}</span>
+      <span class="ab-txt">
+        <b>${fa ? A.fa : A.en}</b>
+        <i class="ab-pips">${Array.from({ length: A.max }, (_, i) =>
+          `<em class="${i < lv ? 'on' : ''}"></em>`).join('')}</i>
+      </span>
+      <span class="ab-cost">${cost == null
+        ? (fa ? 'کامل' : 'MAX')
+        : ic('diamond', 'tiny') + (fa ? ' ' + faNum(cost) : ' ' + cost)}</span>`;
+    b.addEventListener('click', () => {
+      const r = buyAbil(id);
+      Snd.play(r === 'ok' ? 'win' : 'tap');
+      if (r === 'ok') haptic('success');
+      if (r === 'poor') toast(fa ? 'الماس کافی نداری' : 'Not enough diamonds');
+      if (r === 'max') toast(fa ? 'این قابلیت کامل است' : 'Already maxed');
+      renderAbil(); renderShop(); paintTitle();
+    });
+    box.appendChild(b);
+  }
+}
+
 function renderShop() {
   const t = T();
   $('#shopTitle').textContent = t.shopTitle || (S.lang === 'fa' ? 'کمد لباس' : 'Wardrobe');
@@ -4658,6 +4994,7 @@ function renderShop() {
 }
 
 function openShop() {
+  renderAbil();
   renderShop();
   show('wardrobe');
   cancelAnimationFrame(shopRAF);
@@ -5121,7 +5458,7 @@ function wire() {
       Snd.play('win'); haptic('success');
       cin.value = '';
       if (msg) { msg.dataset.sticky = '1'; msg.innerHTML = (T().codeOk || '+') + ' ' + ic('diamond', 'tiny') + ' ' + (S.lang === 'fa' ? faNum(r.amount) : r.amount); msg.className = 'code-msg ok'; }
-      renderShop(); paintTitle();
+          renderShop(); renderAbil(); paintTitle();
     } else {
       Snd.play('hurt');
       if (msg) {
@@ -5202,6 +5539,7 @@ function wire() {
    ============================================================ */
 function boot() {
   loadS();
+  applyAbilities();          // bought upgrades take effect immediately
   resize();
   wire();
   paintTitle();
@@ -5237,7 +5575,7 @@ function boot() {
     gem(i) { const g = game.gems[i]; if (g) { g.got = true; game.gems.every(x => x.got) && openGate(); } },
     gate() { openGate(); },
     Net, handler, REMOTE, IP, BROKERS, shareLinkFor, shareRoom, sharePlan, miniAppLinkFor, openShop,
-    myDisplayName, charName, namePayload, feedSnap, renderShop, SKINS, S, buySkin, equipSkin, redeemCode,
+    myDisplayName, charName, namePayload, feedSnap, buyAbil, abLvl, abCost, ABIL, applyAbilities, PH, renderShop, SKINS, S, buySkin, equipSkin, redeemCode,
     netMode(m) { Net.mode = m; modeChoice = m === 'one' ? 'one' : 'two'; paintModeUI(); },
     setPeer(v) { Net.peer = v; },
   };
