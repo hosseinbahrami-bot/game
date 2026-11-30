@@ -1,0 +1,10 @@
+{
+  "name": "gisu-kamand-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny two-player relay for the Gisu Kamand Telegram Mini App",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=16" }
+}
