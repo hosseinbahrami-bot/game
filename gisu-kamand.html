@@ -190,61 +190,69 @@ body{
 .map-grid .node{
   position:relative; aspect-ratio:1; border-radius:18px; cursor:pointer;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  /* same family as the sunset world: deep plum glass with rose light */
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255,196,226,.28) 0%, rgba(255,196,226,0) 62%),
-    linear-gradient(168deg, rgba(84,58,124,.88) 0%, rgba(104,66,132,.86) 52%, rgba(126,74,128,.86) 100%);
-  border:1.5px solid rgba(255,220,240,.42);
-  color:#fff6ff;
-  box-shadow:0 10px 22px -14px rgba(46,18,64,.9), inset 0 1px 0 rgba(255,255,255,.28);
+  /* frosted card in the sunset family, but opaque enough for dark ink:
+     ~13:1 contrast between the number and the card */
+  background:linear-gradient(168deg,
+      color-mix(in srgb, var(--c, #ffb0d4) 26%, #fffdfe) 0%,
+      color-mix(in srgb, var(--c, #ffb0d4) 15%, #fff7fd) 58%,
+      color-mix(in srgb, var(--c, #ffb0d4) 30%, #fbeeff) 100%);
+  border:1.5px solid rgba(255,255,255,.95);
+  color:#33184a;
+  box-shadow:0 10px 20px -14px rgba(52,20,66,.75), inset 0 1px 0 #fff;
   transition:transform .2s var(--ease), border-color .25s, box-shadow .3s, background .25s;
   overflow:hidden;
 }
 .node::before{
   content:''; position:absolute; inset:0; pointer-events:none;
-  background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 46%);
+  background:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 52%);
 }
-/* the level's own colour lives in a slim bar: a hint, not the whole card */
+/* the level's own colour, as a clear tab along the bottom edge */
 .node::after{
-  content:''; position:absolute; inset-inline:14px; bottom:5px; height:3px; border-radius:3px;
-  background:linear-gradient(90deg, transparent, var(--c, #ffb0d4) 22%, var(--c, #ffb0d4) 78%, transparent);
-  opacity:.95;
+  content:''; position:absolute; inset-inline:0; bottom:0; height:5px;
+  background:linear-gradient(90deg,
+      color-mix(in srgb, var(--c, #ffb0d4) 55%, #fff) 0%,
+      var(--c, #ffb0d4) 50%,
+      color-mix(in srgb, var(--c, #ffb0d4) 68%, #6a3f8c) 100%);
+  opacity:1;
 }
 .node .n{
-  position:relative; font-size:21px; font-weight:800; font-variant-numeric:tabular-nums;
-  line-height:1.05; color:#fffdfd; letter-spacing:.5px;
-  text-shadow:0 2px 5px rgba(46,14,60,.55);
+  position:relative; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums;
+  line-height:1.05; color:#2c1240; letter-spacing:.3px;
+  text-shadow:0 1px 0 rgba(255,255,255,.85);
 }
-.node .st{ position:relative; font-size:9.5px; letter-spacing:.5px; color:#ffe3b8; opacity:1; }
-.node .st .ic{ color:inherit; filter:drop-shadow(0 1px 2px rgba(60,20,60,.55)); opacity:1; }
-.node .st span:not(.on) .ic, .node .st .ic[href="#ic-star-o"]{ opacity:.55; }
+.node .st{ position:relative; font-size:9.5px; letter-spacing:.5px; color:#6b4b86; opacity:1; }
+.node .st .ic{ color:inherit; opacity:1; }
+.node .st .ic{ filter:drop-shadow(0 1px 1px rgba(255,255,255,.9)); }
 .node.current{
   border-color:#fff;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 64%),
-    linear-gradient(168deg, #7a4f9e 0%, #a05f96 55%, #c9779a 100%);
-  box-shadow:0 16px 34px -14px rgba(255,140,190,.75), inset 0 1px 0 rgba(255,255,255,.55);
+  background:linear-gradient(168deg,
+      color-mix(in srgb, var(--c, #ffb0d4) 70%, #fff) 0%,
+      color-mix(in srgb, var(--c, #ffb0d4) 46%, #fff6fd) 55%,
+      color-mix(in srgb, var(--c, #ffb0d4) 62%, #f6e8ff) 100%);
+  box-shadow:0 18px 34px -14px color-mix(in srgb, var(--c, #ffb0d4) 85%, transparent),
+             inset 0 1px 0 #fff, 0 0 0 3px rgba(255,255,255,.55);
   transform:translateY(-4px) scale(1.06);
   z-index:2;
 }
-.node.current .n{ font-size:23px; text-shadow:0 0 16px rgba(255,214,240,.9), 0 2px 5px rgba(60,20,70,.5); }
+.node.current .n{ font-size:24px; color:#24102f; }
 .node.current > .ring{
   position:absolute; inset:0; border-radius:18px; pointer-events:none;
-  box-shadow:0 0 0 2px rgba(255,255,255,.9) inset, 0 0 22px -2px rgba(255,190,220,.9) inset;
+  box-shadow:0 0 0 2.5px #fff inset;
   animation:nodePulse 2.4s ease-in-out infinite;
 }
-@keyframes nodePulse{ 50%{ box-shadow:0 0 0 2px #fff inset, 0 0 26px 2px rgba(255,205,230,.95) inset; } }
+@keyframes nodePulse{ 50%{ box-shadow:0 0 0 2.5px #fff inset, 0 0 26px 2px rgba(255,255,255,.8) inset; } }
 .node.locked{
-  background:linear-gradient(168deg, rgba(96,80,124,.55), rgba(110,88,132,.5));
-  border-color:rgba(255,235,245,.22); opacity:.75; filter:none; cursor:not-allowed;
+  background:linear-gradient(168deg, rgba(255,250,255,.72), rgba(233,220,246,.66));
+  border-color:rgba(255,255,255,.7); opacity:.9; cursor:not-allowed;
 }
-.node.locked .n{ font-size:15px; color:#f4e9ff; text-shadow:none; }
-.node.locked .nm{ color:#e7d8f6; }
+.node.locked::before{ background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 52%); }
+.node.locked .n{ font-size:16px; color:#5f4276; }
+.node.locked .n.lock .ic{ color:#6b4b86; }
+.node.locked .nm{ color:#5f4276; }
 .node:active:not(.locked){ transform:scale(.96); }
 .node .nm{
-  position:relative; font-size:9px; color:#f0e0ff; max-width:100%;
+  position:relative; font-size:9.5px; font-weight:600; color:#4a2c63; max-width:100%;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 4px;
-  text-shadow:0 1px 2px rgba(50,16,60,.6);
 }
 .map-foot{ margin-top:auto; padding-top:14px; max-width:440px; width:100%; align-self:center; }
 .map-foot .btn.primary{ margin-top:0; }
@@ -256,15 +264,17 @@ body{
   position:absolute; z-index:3; top:0; left:0; right:0;
   display:flex; align-items:center; gap:10px;
   padding:calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 10px calc(12px + var(--safe-l));
-  background:linear-gradient(180deg, rgba(255,247,255,.55) 0%, rgba(255,247,255,.22) 55%, rgba(255,247,255,0) 100%);
+  background:
+    radial-gradient(120% 160% at 50% 0%, rgba(46,18,66,.62) 0%, rgba(46,18,66,.34) 55%, rgba(46,18,66,0) 100%),
+    linear-gradient(180deg, rgba(46,18,66,.30), rgba(46,18,66,0) 100%);
   pointer-events:none;
 }
 .hud .icon-btn{ pointer-events:auto; width:34px; height:34px; font-size:13px; }
 .hud-mid{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
-.hud-hint{ font-size:10.5px; color:#3f2158; font-weight:600;
-  text-shadow:0 1px 0 rgba(255,255,255,.55); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hud-lvl{ font-size:11.5px; color:#3a1c52; font-weight:700;
-  text-shadow:0 1px 0 rgba(255,255,255,.6); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hud-hint{ font-size:10.5px; color:#fff; font-weight:600; opacity:.94;
+  text-shadow:0 1px 3px rgba(28,8,40,.85), 0 0 10px rgba(28,8,40,.5); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hud-lvl{ font-size:11.5px; color:#fff; font-weight:800; letter-spacing:.2px;
+  text-shadow:0 1px 3px rgba(28,8,40,.85), 0 0 12px rgba(28,8,40,.55); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .hud-goal{ display:flex; align-items:center; gap:8px; max-width:300px; margin:0 auto; width:100%; }
 .goal-bar{ flex:1; min-width:60px; height:5px; border-radius:99px; background:rgba(255,255,255,.13); overflow:hidden; }
 .goal-bar i{ display:block; height:100%; width:0%;
@@ -774,6 +784,42 @@ body{
 /* top-left counters and the pause button need dark ink on the light HUD wash */
 .hud .ic{ }
 .hud-goal span, .hud-goal b{ color:#3a1c52; }
+
+/* ---------- readability pass: every in-game label is white-on-scrim ---------- */
+.hud, .hud *{ }
+.hud-lvl, .hud-hint{ color:#fff !important; }
+.hud-goal{ font-weight:800; }
+.hud-goal b, .hud-goal span{ color:#fff !important; text-shadow:0 1px 3px rgba(28,8,40,.85); }
+.hud-goal .ic{ color:#bff3ff; }
+.goal-count, .goal-txt{ color:#fff !important; text-shadow:0 1px 3px rgba(28,8,40,.85); }
+.hud-stars{ color:rgba(255,255,255,.35) !important; }
+.hud-stars .on{ color:#ffd79a !important; }
+/* progress bar reads on the scrim */
+.hud-goal .bar, .goal-bar{ background:rgba(255,255,255,.28) !important; }
+/* toasts: white text on deep plum */
+.toast{ color:#fff !important; background:rgba(58,22,74,.88) !important;
+  border:1px solid rgba(255,214,235,.35) !important; font-weight:700;
+  box-shadow:0 12px 30px -14px rgba(20,6,30,.9) !important; }
+/* level/star counters in the corner */
+.hud-count, .hud-gems{ color:#fff !important; text-shadow:0 1px 3px rgba(28,8,40,.85); }
+/* pause / hud icon buttons: light glass with dark ink so they never vanish */
+.icon-btn.hud-btn, .hud .icon-btn{ background:rgba(255,255,255,.82) !important; color:#3a2150 !important;
+  border:1px solid rgba(255,255,255,.9) !important; box-shadow:0 6px 16px -10px rgba(30,10,40,.9); }
+#netBadge{ color:#3d2150 !important; background:rgba(255,255,255,.85) !important;
+  border:1px solid rgba(255,255,255,.95) !important; font-weight:800; }
+#netBadge.bad{ color:#8a1f14 !important; background:rgba(255,236,214,.95) !important; }
+
+/* diamond / star counters in the HUD: white with a dark rim, always legible */
+#goalTxt{ color:#fff !important; font-weight:800; display:inline-flex; align-items:center; gap:4px;
+  text-shadow:0 1px 3px rgba(28,8,40,.9); }
+#goalTxt .ic{ color:#bfefff; filter:drop-shadow(0 1px 2px rgba(20,6,30,.8)); }
+.goal-bar{ background:rgba(38,14,54,.55) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); }
+#goalFill{ background:linear-gradient(90deg,#9be9ff,#b9c8ff,#ffc2de) !important;
+  box-shadow:0 0 10px rgba(180,240,255,.75); }
+/* lives hearts already pink; give them a dark rim so they pop off the sky */
+.hud-hearts .ic, .lives .ic{ filter:drop-shadow(0 1px 2px rgba(20,6,30,.75)); }
+/* the win/lose sheets stay white cards with dark ink */
+.win-stars .on{ color:#e2913a !important; text-shadow:0 0 18px rgba(255,200,120,.8); }
 </style>
 </head>
 <body>
@@ -1476,8 +1522,8 @@ const LEVELS = [
     mpModeHost: 'میزبان', mpModeGuest: 'مهمان',
     mpErrorNet: 'اتصال اینترنت برقرار نشد',
     mpTest: 'تست اتصال', mpYou: 'شما هستید: ', mpFour: 'تا ۴ گوشی می‌توانند به همین اتاق وصل شوند؛ هر گوشی یک شخصیت می‌گیرد.',
+    waitGate: 'منتظر {n} در ِ پایان', sep: '، ',
     abilT: 'ارتقای قابلیت‌ها', abilSub: 'با الماس، پرش و سرعت و کمند را قوی‌تر کن.',
-    abilT: 'Upgrades', abilSub: 'Spend diamonds on jump, speed, lasso, glide and hearts.',
     mpShareTg: 'اگر ارسال نشد: روش دوم',
     mpShareHint: 'اگر دکمهٔ «ارسال در تلگرام» فقط کد را کپی کرد، «روش دوم» را بزن تا صفحهٔ ارسال تلگرام باز شود.',
     mpShareNoTg: 'کد کپی شد — در چت تلگرام بچسبان (Ctrl+V یا نگه‌داشتن و Paste).',
@@ -1546,6 +1592,8 @@ const LEVELS = [
     mpModeHost: 'Host', mpModeGuest: 'Guest',
     mpErrorNet: 'Could not reach the internet',
     mpTest: 'Test connection', mpYou: 'You are: ', mpFour: 'Up to 4 phones can join this room — each one gets its own character.',
+    waitGate: 'waiting for {n} at the gate', sep: ', ',
+    abilT: 'Upgrades', abilSub: 'Spend diamonds on jump, speed, lasso, glide and hearts.',
     mpShareTg: 'Didn’t send? Try method 2',
     mpShareHint: 'If “send in Telegram” only copied the code, tap method 2 to open Telegram’s own send page.',
     mpShareNoTg: 'Code copied — paste it into your Telegram chat.',
@@ -2826,8 +2874,20 @@ function update(dt) {
   if (isAuthority() && !game.exit.open) openGate(true);
   if (game.exit.open) {
     game.exit.t += dt;
-    for (const p of plist()) {
-      if (Math.hypot(p.x - game.exit.x, p.y - game.exit.y + 8) < 40) { win(); break; }
+    /* the level only ends when EVERY character in the run is at the gate.
+       With four phones one person could otherwise finish for everybody. */
+    const crew = plist();
+    if (crew.length && crew.every(p => Math.hypot(p.x - game.exit.x, p.y - game.exit.y + 8) < 46)) {
+      win();
+    } else if (isAuthority()) {
+      /* show who the gate is still waiting for — but only in a run with
+         more than one character, and never spam the toast queue */
+      const left = crew.filter(p => Math.hypot(p.x - game.exit.x, p.y - game.exit.y + 8) >= 46);
+      if (crew.length > 1 && left.length && left.length < crew.length) {
+        const t2 = T();
+        const msg = (t2.waitGate || 'منتظر {n}').replace('{n}', left.map(p => charName(p.kind)).join(t2.sep || '، '));
+        if (game.waitGateMsg !== msg) { game.waitGateMsg = msg; toast(msg); }
+      } else if (!left.length) game.waitGateMsg = null;
     }
   }
 
@@ -2858,6 +2918,11 @@ function enemyBody(e) {
     return { x: e.x - w / 2, y: e.y - h, w, h };
   }
   return { x: e.x - e.r, y: e.y - e.r * 0.9, w: e.r * 2, h: e.r * 1.9 };
+}
+
+/* lives counted from the live run, never hard-coded to three */
+function heartsLeft() {
+  return Math.max(0, Math.min(PH.maxLives || 3, game.lives));
 }
 
 function openGate(silent) {
@@ -3951,10 +4016,11 @@ function drawPartnerTag(g, p, t) {
   g.arcTo(p.rx - w / 2, y - 11, p.rx + w / 2, y - 11, rr);
   g.closePath(); g.fill();
   const mine = p.kind === myKind();
-  g.globalAlpha = mine ? 0.78 : 1;
+  g.globalAlpha = 1;
   g.fillStyle = sk.cloth || '#9fe';
   g.beginPath(); g.arc(p.rx - w / 2 + 9, y, 3.2, 0, TAU); g.fill();
-  g.fillStyle = mine ? 'rgba(226,238,255,.8)' : 'rgba(240,248,255,.96)';
+  g.fillStyle = '#ffffff';
+  g.globalAlpha = mine ? 0.92 : 1;
   g.fillText(nm, p.rx + 4, y + 4);
   g.restore();
   void fa; void t;
@@ -4240,15 +4306,25 @@ function drawChar(g, p, t, skOverride, smooth) {
 
   const slot = KIND_SLOT[p.kind] ?? (isGirl ? 0 : 1);
   const nm = S.names[slot] || S.names[isGirl ? 0 : 1];
-  if (nm) {
-    g.save();
-    g.globalAlpha = 0.58;
-    g.font = '600 11px Vazirmatn, system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.fillStyle = KCOL[p.kind] || (isGirl ? '#bff7ff' : '#ffcbe6');
-    g.fillText(nm, p.x, p.y - 6);
-    g.restore();
-  }
+  if (nm) caption(g, nm, p.x, p.y - 50, 11.5);   // above the head, never over the face
+}
+
+
+/* In-world captions: white letters with a dark halo so a name is readable on
+   any part of the sunset background (this is what the HUD text does too). */
+function caption(g, text, x, y, size, align = 'center') {
+  g.save();
+  g.font = `800 ${size}px Vazirmatn, system-ui, sans-serif`;
+  g.textAlign = align;
+  g.textBaseline = 'alphabetic';
+  g.lineWidth = Math.max(2.2, size * 0.32);
+  g.lineJoin = 'round';
+  g.miterLimit = 2;
+  g.strokeStyle = 'rgba(34,10,46,.92)';
+  g.strokeText(text, x, y);
+  g.fillStyle = '#ffffff';
+  g.fillText(text, x, y);
+  g.restore();
 }
 
 /* A real rope: it starts at each character's hand (not their centre), sags
@@ -4461,12 +4537,8 @@ function drawEdgeArrows(g, t) {
     g.lineTo(x - dir * 7, y - 11);
     g.lineTo(x - dir * 7, y + 11);
     g.closePath(); g.fill();
-    g.globalAlpha = 0.9;
-    g.fillStyle = 'rgba(232,242,255,.9)';
-    g.font = '700 11px Vazirmatn, system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.fillText(charName(p.kind), x, y + 30);
     g.restore();
+    caption(g, charName(p.kind), x, y + 34, 12);
   }
   void t;
 }
@@ -5527,7 +5599,7 @@ function showWin(stars) {
   $('#winStats').innerHTML = `
     <div class="wstat"><b>${S.lang === 'fa' ? faNum(timeStr) : timeStr}</b><span>${S.lang === 'fa' ? 'زمان' : 'Time'}</span></div>
     <div class="wstat"><b>${S.lang === 'fa' ? faNum(game.gems.filter(g => g.got).length) : game.gems.filter(g => g.got).length}/${game.gems.length}</b><span>${t.goal}</span></div>
-    <div class="wstat"><b>${S.lang === 'fa' ? faNum(3 - game.livesLost) : 3 - game.livesLost}</b><span>${t.lives}</span></div>`;
+    <div class="wstat"><b>${S.lang === 'fa' ? faNum(heartsLeft()) : heartsLeft()}</b><span>${t.lives}</span></div>`;
   $('#lblNext').textContent = isLast ? t.finalBtn : t.nextLvl;
   $('#overlayWin').classList.add('show');
 }
@@ -5549,7 +5621,9 @@ function paintHud() {
   if (got !== hudGems) {
     hudGems = got;
     $('#goalFill').style.width = (got / game.gems.length * 100) + '%';
-    $('#goalTxt').innerHTML = ic('diamond', 'tiny') + ` ${S.lang === 'fa' ? faNum(got) : got}/${game.gems.length}`;
+    const tot = game.gems.length;
+    $('#goalTxt').innerHTML = ic('diamond', 'tiny') +
+      (S.lang === 'fa' ? ` ${faNum(got)}/${faNum(tot)}` : ` ${got}/${tot}`);
   }
   if (game.lives !== hudLives) {
     hudLives = game.lives;
@@ -5694,12 +5768,6 @@ function wire() {
   const n2i = $('#nameG2'), b2i = $('#nameB2');
   if (n2i) n2i.addEventListener('input', e => { S.names[2] = e.target.value.slice(0, 10); saveS(); });
   if (b2i) b2i.addEventListener('input', e => { S.names[3] = e.target.value.slice(0, 10); saveS(); });
-  const addp = $('#btnAddP');
-  if (addp) addp.addEventListener('click', () => {
-    Snd.play('tap'); haptic('light');
-    S.four = !S.four; saveS(); paintTitle();
-  });
-
   // the sound toggle shows a mute glyph when it is off (and back again)
   document.querySelectorAll('.tg[data-t]').forEach(b => {
     const setIco = () => {
