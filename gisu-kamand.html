@@ -187,58 +187,65 @@ body{
   display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px;
   max-width:600px; width:100%; margin:0 auto;
 }
-.map-grid .node{ aspect-ratio:1; border-radius:14px; }
-.map-grid .node .n{ font-size:15px; }
-.map-grid .node .st{ font-size:8.5px; letter-spacing:0; }
-.node .st .ic{ width:11px; height:11px; filter:drop-shadow(0 1px 1px rgba(90,50,60,.45)); }
-.map-grid .node .nm{ font-size:8px; }
-.node{
+.map-grid .node{
   position:relative; aspect-ratio:1; border-radius:18px; cursor:pointer;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  /* same family as the sunset world: deep plum glass with rose light */
   background:
-    linear-gradient(168deg,
-      color-mix(in srgb, var(--c, #ffb0d4) 20%, #ffffff) 0%,
-      color-mix(in srgb, var(--c, #ffb0d4) 38%, #fffafd) 52%,
-      color-mix(in srgb, var(--c, #ffb0d4) 56%, #f3e8ff) 100%);
-  border:1.5px solid color-mix(in srgb, var(--c, #ffb0d4) 55%, rgba(255,255,255,.5));
-  color:#3b2350;
-  box-shadow:0 8px 18px -12px rgba(60,30,80,.55), inset 0 1px 0 rgba(255,255,255,.55);
+    radial-gradient(120% 90% at 50% 0%, rgba(255,196,226,.28) 0%, rgba(255,196,226,0) 62%),
+    linear-gradient(168deg, rgba(84,58,124,.88) 0%, rgba(104,66,132,.86) 52%, rgba(126,74,128,.86) 100%);
+  border:1.5px solid rgba(255,220,240,.42);
+  color:#fff6ff;
+  box-shadow:0 10px 22px -14px rgba(46,18,64,.9), inset 0 1px 0 rgba(255,255,255,.28);
   transition:transform .2s var(--ease), border-color .25s, box-shadow .3s, background .25s;
   overflow:hidden;
 }
 .node::before{
-  content:''; position:absolute; inset:0;
-  background:
-    radial-gradient(85% 70% at 50% -12%, color-mix(in srgb, var(--c, #ffb0d4) 70%, transparent) 0%, transparent 72%),
-    linear-gradient(180deg, rgba(255,255,255,.22), transparent 60%);
-  opacity:.55;
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 46%);
 }
-/* a small coloured bar so each level's accent is unmistakable */
+/* the level's own colour lives in a slim bar: a hint, not the whole card */
 .node::after{
-  content:''; position:absolute; inset-inline:0; bottom:0; height:6px;
-  background:linear-gradient(90deg, color-mix(in srgb, var(--c) 40%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 70%, #6a4b9e));
-  opacity:1; box-shadow:0 -1px 6px color-mix(in srgb, var(--c) 60%, transparent);
+  content:''; position:absolute; inset-inline:14px; bottom:5px; height:3px; border-radius:3px;
+  background:linear-gradient(90deg, transparent, var(--c, #ffb0d4) 22%, var(--c, #ffb0d4) 78%, transparent);
+  opacity:.95;
 }
-.node .n{ position:relative; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; color:#2c1440;
-  text-shadow:0 1px 0 rgba(255,255,255,.9); }
-.node .st{ position:relative; color:#7e5f92; opacity:1; }
-.node .st .ic{ color:inherit; }
-.node .st{ font-size:9.5px; letter-spacing:.5px; color:#7e5f92; opacity:1; }
+.node .n{
+  position:relative; font-size:21px; font-weight:800; font-variant-numeric:tabular-nums;
+  line-height:1.05; color:#fffdfd; letter-spacing:.5px;
+  text-shadow:0 2px 5px rgba(46,14,60,.55);
+}
+.node .st{ position:relative; font-size:9.5px; letter-spacing:.5px; color:#ffe3b8; opacity:1; }
+.node .st .ic{ color:inherit; filter:drop-shadow(0 1px 2px rgba(60,20,60,.55)); opacity:1; }
+.node .st span:not(.on) .ic, .node .st .ic[href="#ic-star-o"]{ opacity:.55; }
 .node.current{
   border-color:#fff;
-  background:linear-gradient(165deg, #fff 0%, #fffafd 35%, color-mix(in srgb, var(--c) 62%, #fff) 100%);
-  box-shadow:0 14px 30px -12px color-mix(in srgb, var(--c) 85%, transparent), inset 0 1px 0 #fff;
-  transform:translateY(-2px) scale(1.04); }
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 64%),
+    linear-gradient(168deg, #7a4f9e 0%, #a05f96 55%, #c9779a 100%);
+  box-shadow:0 16px 34px -14px rgba(255,140,190,.75), inset 0 1px 0 rgba(255,255,255,.55);
+  transform:translateY(-4px) scale(1.06);
+  z-index:2;
+}
+.node.current .n{ font-size:23px; text-shadow:0 0 16px rgba(255,214,240,.9), 0 2px 5px rgba(60,20,70,.5); }
 .node.current > .ring{
   position:absolute; inset:0; border-radius:18px; pointer-events:none;
-  box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 75%, #fff) inset;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9) inset, 0 0 22px -2px rgba(255,190,220,.9) inset;
   animation:nodePulse 2.4s ease-in-out infinite;
 }
-@keyframes nodePulse{ 50%{ box-shadow:0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent) inset, 0 0 18px -2px var(--c) inset; } }
-.node.locked{ opacity:.55; filter:grayscale(.35); cursor:not-allowed; background:linear-gradient(165deg, rgba(255,255,255,.16), rgba(120,100,160,.18)); }
-.node.locked .n{ font-size:15px; color:#5a3f73; }
+@keyframes nodePulse{ 50%{ box-shadow:0 0 0 2px #fff inset, 0 0 26px 2px rgba(255,205,230,.95) inset; } }
+.node.locked{
+  background:linear-gradient(168deg, rgba(96,80,124,.55), rgba(110,88,132,.5));
+  border-color:rgba(255,235,245,.22); opacity:.75; filter:none; cursor:not-allowed;
+}
+.node.locked .n{ font-size:15px; color:#f4e9ff; text-shadow:none; }
+.node.locked .nm{ color:#e7d8f6; }
 .node:active:not(.locked){ transform:scale(.96); }
-.node .nm{ position:relative; font-size:9px; color:#5a3f73; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px; }
+.node .nm{
+  position:relative; font-size:9px; color:#f0e0ff; max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 4px;
+  text-shadow:0 1px 2px rgba(50,16,60,.6);
+}
 .map-foot{ margin-top:auto; padding-top:14px; max-width:440px; width:100%; align-self:center; }
 .map-foot .btn.primary{ margin-top:0; }
 
@@ -4244,50 +4251,152 @@ function drawChar(g, p, t, skOverride, smooth) {
   }
 }
 
+/* A real rope: it starts at each character's hand (not their centre), sags
+   under its own weight, gains a gentle S-curve when slack and pulls almost
+   straight when taut, with twisted strands and a knot at each palm. */
+function ropeY(ax, ay, bx, by, u, sag, wob) {
+  const base = ay + (by - ay) * u;
+  const droop = Math.sin(u * Math.PI) * sag;            // catenary-ish sag
+  const s1 = Math.sin(u * Math.PI) * 0;                  // keep endpoints exact
+  const wave = Math.sin(u * Math.PI * 2 + wob) * sag * 0.18 * Math.sin(u * Math.PI);
+  return base + droop + wave + s1;
+}
+
 function drawThread(g, A, B, t) {
   if (!A || !B) return;
-  const ax = A.x, ay = A.y - 2, bx = B.x, by = B.y - 2;
+  /* hands: on the side each character faces, a little below the shoulder */
+  /* the rope is always held in the hand nearest the partner, so it never
+     crosses the body — the small bob matches the walk cycle */
+  const hand = (P, other) => {
+    const dir = other.x >= P.x ? 1 : -1;
+    const run = Math.min(1, Math.abs(P.vx || 0) / 300);
+    return {
+      x: P.x + dir * 9.5,
+      y: P.y - 22 + Math.sin((P.anim || 0) * 1.4) * (1 + run * 1.4),
+    };
+  };
+  const hA = hand(A, B), hB = hand(B, A);
+  const ax = hA.x, ay = hA.y, bx = hB.x, by = hB.y;
   const dx = bx - ax, dy = by - ay;
-  const dist = Math.hypot(dx, dy);
+  const dist = Math.hypot(dx, dy) || 1;
   const strain = clamp((dist - PH.threadRest) / (PH.threadMax - PH.threadRest), 0, 1);
-  const sag = (1 - strain) * 26;
-  const segs = 18;
+  const slack = 1 - strain;
+  const sag = slack * Math.min(46, 14 + dist * 0.10);
+  const wob = t * 1.6;
+  const segs = 22;
+
+  /* the rope "leave the palm" tangent: a couple of px straight, then the curve */
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    pts.push([lerp(ax, bx, u), ropeY(ax, ay, bx, by, u, sag, wob)]);
+  }
 
   g.save();
-  g.globalCompositeOperation = 'lighter';
-  // outer glow
-  for (let pass = 0; pass < 2; pass++) {
+  // soft shadow the rope casts on the air (gives it volume)
+  g.globalAlpha = 0.18;
+  g.strokeStyle = '#2a1140';
+  g.lineWidth = 3.4 + strain * 1.4;
+  g.lineJoin = 'round';
+  g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y + 2.2) : g.moveTo(x, y + 2.2));
+  g.stroke();
+  g.globalAlpha = 1;
+
+  const body = g.createLinearGradient(ax, ay, bx, by);
+  if (strain > 0.62) {
+    body.addColorStop(0, '#ffd9a8');
+    body.addColorStop(0.5, '#ffc07a');
+    body.addColorStop(1, '#ffadc8');
+  } else {
+    body.addColorStop(0, '#e9d8ff');
+    body.addColorStop(0.45, '#c2a9f0');
+    body.addColorStop(1, '#ffc2da');
+  }
+  // core
+  g.strokeStyle = body;
+  g.lineWidth = 3.0 + strain * 1.5;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.stroke();
+
+  // twisted strands: two offset sine threads riding the same curve
+  g.lineWidth = 1.0;
+  g.globalAlpha = 0.75;
+  for (const off of [-1.05, 1.05]) {
+    const ph = off > 0 ? 0 : Math.PI;
+    g.strokeStyle = off > 0 ? 'rgba(255,255,255,.85)' : 'rgba(90,52,130,.55)';
     g.beginPath();
-    for (let i = 0; i <= segs; i++) {
-      const u = i / segs;
-      const x = lerp(ax, bx, u);
-      const y = lerp(ay, by, u) + Math.sin(u * Math.PI) * sag;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    for (let i = 0; i <= segs * 2; i++) {
+      const u = i / (segs * 2);
+      const x = lerp(ax, bx, u), y = ropeY(ax, ay, bx, by, u, sag, wob);
+      const nx = -(by - ay) / dist, ny = (dx) / dist;      // normal
+      const tw = Math.sin(u * dist * 0.34 + ph + t * 2.2) * 1.5;
+      const px = x + nx * (off + tw), py = y + ny * (off + tw);
+      i ? g.lineTo(px, py) : g.moveTo(px, py);
     }
-    const grd = g.createLinearGradient(ax, ay, bx, by);
-    grd.addColorStop(0, '#8ef4ff');
-    grd.addColorStop(0.5, strain > 0.6 ? '#ffd79a' : '#a78bfa');
-    grd.addColorStop(1, '#ff9ad2');
-    g.strokeStyle = grd;
-    g.globalAlpha = pass === 0 ? 0.22 + strain * 0.3 : 1;
-    g.lineWidth = pass === 0 ? 9 + strain * 6 : 2 + strain * 1.6;
-    g.shadowColor = (strain > 0.7 || game.threadFlash > 0.1) ? 'rgba(255,215,154,.98)' : 'rgba(142,244,255,.9)';
-    g.shadowBlur = 12 + strain * 16 + game.threadFlash * 18;
     g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  // highlight along the top edge of the rope
+  g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const x = lerp(ax, bx, u), y = ropeY(ax, ay, bx, by, u, sag, wob);
+    const nx = -(by - ay) / dist, ny = dx / dist;
+    const px = x + nx * -0.9, py = y + ny * -0.9;
+    i ? g.lineTo(px, py) : g.moveTo(px, py);
+  }
+  g.stroke();
+
+  // knots at both palms: a small loop of rope around the wrist
+  for (const [hx, hy, sx] of [[ax, ay, 1], [bx, by, -1]]) {
+    g.save();
+    g.translate(hx, hy);
+    g.strokeStyle = strain > 0.62 ? '#ffcf92' : '#d9c5ff';
+    g.lineWidth = 2.2;
+    g.beginPath(); g.ellipse(0, 0, 3.1, 2.3, 0.5, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.8;
+    g.beginPath(); g.arc(0, 0, 3.1, -0.6, 1.1); g.stroke();
+    // short tail of the rope tucked into the fist
+    g.strokeStyle = strain > 0.62 ? '#ffc07a' : '#c2a9f0';
+    g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-sx * 1.6, 1.6); g.lineTo(-sx * 4.2, 3.6); g.stroke();
+    g.restore();
+  }
+
+  // glow only when the rope is really working hard or flashing
+  const hot = strain > 0.7 || game.threadFlash > 0.1;
+  if (hot) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,214,154,.85)';
+    g.globalAlpha = 0.18 + strain * 0.25;
+    g.lineWidth = 8 + strain * 6;
+    g.shadowColor = 'rgba(255,215,154,.95)';
+    g.shadowBlur = 10 + strain * 14;
+    g.beginPath();
+    pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.stroke();
+    g.restore();
   }
   g.restore();
 
-  // travelling sparkles
+  // travelling sparkles along the rope (unchanged feel, now riding the hand curve)
   const n = 3;
   for (let i = 0; i < n; i++) {
     const u = ((t * (0.25 + strain * 0.5) + i / n) % 1);
-    const x = lerp(ax, bx, u);
-    const y = lerp(ay, by, u) + Math.sin(u * Math.PI) * sag;
+    const x = lerp(ax, bx, u), y = ropeY(ax, ay, bx, by, u, sag, wob);
     g.save();
     g.globalCompositeOperation = 'lighter';
     g.fillStyle = '#ffffff';
-    g.globalAlpha = 0.5 + Math.sin(u * Math.PI) * 0.5;
-    g.beginPath(); g.arc(x, y, 1.9, 0, TAU); g.fill();
+    g.globalAlpha = (0.35 + Math.sin(u * Math.PI) * 0.55) * 0.9;
+    g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill();
     g.restore();
   }
 }
