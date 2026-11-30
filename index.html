@@ -2390,10 +2390,17 @@ function update(dt) {
       // the packets, and drawing them literally is what shows up as shivering
       if (p.stx == null) { p.stx = tg[0]; p.sty = tg[1]; }
       const lags2 = Math.hypot(tg[0] - p.stx, tg[1] - p.sty);
-      const resp = lags2 > 90 ? 34 : 20;            // big correction, quick but smooth
+      const resp = lags2 > 90 ? 40 : 20;            // big correction, quick but smooth
       const lk = 1 - Math.exp(-dt * resp);
-      p.stx += (tg[0] - p.stx) * lk;
-      p.sty += (tg[1] - p.sty) * lk;
+      // never let the smoothed target drift backwards past the drawn position
+      // while the character is walking: only the correction channel may pull it
+      let nx = p.stx + (tg[0] - p.stx) * lk;
+      let ny = p.sty + (tg[1] - p.sty) * lk;
+      const dirX = Math.sign((p.targetDir == null ? (tg[0] - p.x) : p.targetDir) || 0);
+      if (dirX > 0 && nx < p.x) nx = p.x;
+      if (dirX < 0 && nx > p.x) nx = p.x;
+      p.stx = nx; p.sty = ny;
+      p.targetDir = tg[0] - p.x;
       p.tx = p.stx; p.ty = p.sty;
       const dx = p.stx - p.x, dy = p.sty - p.y;
       const d = Math.hypot(dx, dy);
